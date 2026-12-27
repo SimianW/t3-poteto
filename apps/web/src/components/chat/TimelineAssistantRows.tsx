@@ -325,7 +325,14 @@ function AssistantMessageMeta({
           {formatDayAwareTimestamp(message.updatedAt, ctx.timestampFormat, undefined, undefined, m)}
         </SharedTooltipTrigger>
       )}
-      {speed ? <ResponseSpeedLabel speed={speed} /> : null}
+      {speed ? (
+        <>
+          <span aria-hidden className="text-muted-foreground/60">
+            ·
+          </span>
+          <ResponseSpeedLabel speed={speed} />
+        </>
+      ) : null}
     </div>
   );
 }
