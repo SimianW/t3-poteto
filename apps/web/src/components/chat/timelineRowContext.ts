@@ -29,6 +29,7 @@ import { type ChatFileAttachment } from "../../types";
 import { type ExpandedImageItem, ExpandedImagePreview } from "./ExpandedImagePreview";
 import { type AssistantCitationTarget } from "./AssistantCitationSource";
 import { type MessagesTimelineRow, type WorkGroupScrollAnchor } from "./MessagesTimeline.logic";
+import type { ResponseSpeed } from "./responseSpeed";
 import { type TimestampFormat } from "@t3tools/contracts/settings";
 import type { TurnItemDetailSource } from "../../state/queries";
 import { type HandoffTimelineRun } from "./V2LifecycleRow";
@@ -74,6 +75,8 @@ export interface TimelineRowSharedState {
   windowsDrivePaths?: boolean | undefined;
   skills: ReadonlyArray<ProviderMentionSkill>;
   runs: ReadonlyArray<HandoffTimelineRun>;
+  /** Empty where the thread's provider turns are not loaded, as in read-only timelines. */
+  responseSpeeds: ReadonlyMap<RunId, ResponseSpeed>;
   activeThreadEnvironmentId: EnvironmentId;
   onRevertToTurnCount: (targetTurnCount: number, messageId: MessageId) => void;
   onUseArtifactTemplate: (template: CodexArtifactTemplate) => void;

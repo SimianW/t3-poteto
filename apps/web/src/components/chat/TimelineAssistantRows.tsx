@@ -6,6 +6,7 @@ import {
   jumpReadAloudOnClick,
   readAloudHighlightRoot,
 } from "../../speech/readAloudHighlight";
+import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { shouldPreserveAssistantLineBreaks } from "@t3tools/shared/assistantInsights";
 import { MessageId, type TurnItemId } from "@t3tools/contracts/baseSchemas";
 import { canForkProjectedAssistantItem } from "@t3tools/client-runtime/state/thread-workflows";
@@ -30,7 +31,9 @@ import { readResponseSubagents, useAssistantMessageText } from "../../state/enti
 import { MessageCopyButton } from "./MessageCopyButton";
 import { AssistantCitationSource } from "./AssistantCitationSource";
 import { resolveAssistantMessageCopyState } from "./MessagesTimeline.logic";
+import type { ResponseSpeed } from "./responseSpeed";
 import { cn } from "~/lib/utils";
+import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { formatChatTimestampTooltip, formatDayAwareTimestamp } from "../../timestampFormat";
 import { readEnvironmentThreadsWithFamily, readThreadTurnItems } from "../../state/entities";
 import { useV2ItemSupport } from "../../state/v2ItemSupport";
@@ -280,48 +283,84 @@ function AssistantMessageMeta({
 }) {
   const ctx = use(TimelineRowCtx);
   const m = useMessages();
+  const speed = message.runId ? ctx.responseSpeeds.get(message.runId) : undefined;
 
   return (
-    <div
-      className={cn(
-        "flex items-center gap-2 text-xs tabular-nums transition-opacity duration-200",
-        alwaysVisible
-          ? "opacity-100"
-          : "opacity-0 pointer-coarse:opacity-100 focus-within:opacity-100 group-hover/assistant:opacity-100 has-[[aria-describedby]]:opacity-100",
-        className,
-      )}
-    >
-      {projectedItem && projectedItem.item.status !== "completed" ? (
-        <AssistantStatusBadge status={projectedItem.item.status} />
-      ) : null}
-      <AssistantCopyButton
-        message={message}
-        showCopyButton={showCopyButton}
-        streaming={copyStreaming}
-      />
-      {projectedItem?.item.type === "assistant_message" ? (
-        <AssistantForkButton projectedItem={projectedItem} />
-      ) : null}
-      {!message.streaming && projectedItem ? (
-        <AssistantReplyButton message={message} itemId={projectedItem.sourceItemId} />
-      ) : null}
-      {!copyStreaming && message.text?.trim() && (
-        <ReadAloudButton
-          id={`${ctx.routeThreadKey}:${message.id}`}
-          text={message.text}
-          environmentId={ctx.activeThreadEnvironmentId}
-          windowsDrivePaths={ctx.windowsDrivePaths}
+    <div className={cn("flex items-center gap-2 text-xs tabular-nums", className)}>
+      <div
+        className={cn(
+          "flex items-center gap-2 transition-opacity duration-200",
+          alwaysVisible
+            ? "opacity-100"
+            : "opacity-0 pointer-coarse:opacity-100 focus-within:opacity-100 group-hover/assistant:opacity-100 has-[[aria-describedby]]:opacity-100",
+        )}
+      >
+        {projectedItem && projectedItem.item.status !== "completed" ? (
+          <AssistantStatusBadge status={projectedItem.item.status} />
+        ) : null}
+        <AssistantCopyButton
+          message={message}
+          showCopyButton={showCopyButton}
+          streaming={copyStreaming}
         />
-      )}
-      {!message.streaming && (
-        <SharedTooltipTrigger
-          render={<p className="text-muted-foreground text-xs tabular-nums" />}
-          label={formatChatTimestampTooltip(message.updatedAt, ctx.timestampFormat, m)}
-        >
-          {formatDayAwareTimestamp(message.updatedAt, ctx.timestampFormat, undefined, undefined, m)}
-        </SharedTooltipTrigger>
-      )}
+        {projectedItem?.item.type === "assistant_message" ? (
+          <AssistantForkButton projectedItem={projectedItem} />
+        ) : null}
+        {!message.streaming && projectedItem ? (
+          <AssistantReplyButton message={message} itemId={projectedItem.sourceItemId} />
+        ) : null}
+        {!copyStreaming && message.text?.trim() && (
+          <ReadAloudButton
+            id={`${ctx.routeThreadKey}:${message.id}`}
+            text={message.text}
+            environmentId={ctx.activeThreadEnvironmentId}
+            windowsDrivePaths={ctx.windowsDrivePaths}
+          />
+        )}
+        {!message.streaming && (
+          <SharedTooltipTrigger
+            render={<p className="text-muted-foreground text-xs tabular-nums" />}
+            label={formatChatTimestampTooltip(message.updatedAt, ctx.timestampFormat, m)}
+          >
+            {formatDayAwareTimestamp(
+              message.updatedAt,
+              ctx.timestampFormat,
+              undefined,
+              undefined,
+              m,
+            )}
+          </SharedTooltipTrigger>
+        )}
+      </div>
+      {speed ? <ResponseSpeedLabel speed={speed} /> : null}
     </div>
+  );
+}
+
+function ResponseSpeedLabel({ speed }: { speed: ResponseSpeed }) {
+  const gt = useGT();
+  const m = useMessages();
+  const locale = useFormattingLocale();
+  const rate = `${speed.approximate ? "~" : ""}${Math.round(speed.tokensPerSecond).toLocaleString(locale)}`;
+
+  return (
+    <SharedTooltipTrigger
+      render={<p className="text-muted-foreground text-xs tabular-nums" />}
+      label={
+        <>
+          <p>{gt`Output tokens: ${{ tokens: speed.outputTokens.toLocaleString(locale) }}`}</p>
+          <p>{gt`Model time: ${{ time: formatDuration(speed.modelMs, m) }}`}</p>
+          <p>{gt`Total time: ${{ time: formatDuration(speed.totalMs, m) }}`}</p>
+          {speed.approximate ? (
+            <p>
+              <T>Approximate, because time spent writing tool calls counts as tool time.</T>
+            </p>
+          ) : null}
+        </>
+      }
+    >
+      {gt`${{ rate }} tok/s`}
+    </SharedTooltipTrigger>
   );
 }
 

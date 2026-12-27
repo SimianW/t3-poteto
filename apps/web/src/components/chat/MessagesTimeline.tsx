@@ -57,6 +57,7 @@ import { useStableCallback } from "~/hooks/useStableCallback";
 const NOOP_USE_ARTIFACT_TEMPLATE = () => {};
 const EMPTY_PENDING_APPROVALS: ReadonlyArray<PendingApproval> = [];
 const EMPTY_RESPONDING_REQUEST_IDS: TimelineRowSharedState["respondingRequestIds"] = [];
+const EMPTY_RESPONSE_SPEEDS: TimelineRowSharedState["responseSpeeds"] = new Map();
 
 const NOOP_OPEN_ATTACHMENT = (_attachment: ChatFileAttachment) => {};
 
@@ -374,6 +375,7 @@ interface MessagesTimelineProps {
   workspaceRoot: string | undefined;
   skills?: ReadonlyArray<ProviderMentionSkill>;
   runs: ReadonlyArray<OrchestrationV2Run>;
+  responseSpeeds?: TimelineRowSharedState["responseSpeeds"];
   anchorMessageId: MessageId | null;
   onAnchorReady: (messageId: MessageId, anchorIndex: number) => void;
   onAnchorSizeChanged: (messageId: MessageId, size: number) => void;
@@ -497,6 +499,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   workspaceRoot,
   skills = EMPTY_TIMELINE_SKILLS,
   runs: runsProp,
+  responseSpeeds = EMPTY_RESPONSE_SPEEDS,
   anchorMessageId,
   onAnchorReady,
   onAnchorSizeChanged,
@@ -1560,6 +1563,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     windowsDrivePaths,
     skills,
     runs,
+    responseSpeeds,
     activeThreadEnvironmentId,
     onRevertToTurnCount,
     onRunShellCommand,
