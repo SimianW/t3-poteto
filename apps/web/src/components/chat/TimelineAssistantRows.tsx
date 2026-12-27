@@ -287,6 +287,7 @@ function AssistantMessageMeta({
 
   return (
     <div className={cn("flex items-center gap-2 text-xs tabular-nums", className)}>
+      {speed ? <ResponseSpeedLabel speed={speed} /> : null}
       <div
         className={cn(
           "flex items-center gap-2 transition-opacity duration-200",
@@ -332,7 +333,6 @@ function AssistantMessageMeta({
           </SharedTooltipTrigger>
         )}
       </div>
-      {speed ? <ResponseSpeedLabel speed={speed} /> : null}
     </div>
   );
 }
