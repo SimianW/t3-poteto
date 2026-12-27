@@ -5,10 +5,9 @@ import { isSlashCommand } from "@t3tools/shared/composerTrigger";
 
 const MAX_REMEMBERED_THREADS = 200;
 
-// Mirrors CALL in ~/.agents/bin/poteto-sticky. Python's `^` starts a line only after "\n", and its
-// `\w` covers every script.
+// Mirrors CALL in ~/.agents/bin/poteto-sticky.
 const CALL =
-  /(?:(?<![^\n])[ \t]*\/|(?<!\S)\$)poteto-mode(?![\p{L}\p{N}_-])(?:[ \t]+(off)(?![\p{L}\p{N}_]))?/giu;
+  /(?<![A-Za-z0-9_./~\\$`'"-])[/$]poteto-mode(?![A-Za-z0-9_/`'"-]|\.[A-Za-z0-9])(?:[ \t]+(off)(?![A-Za-z0-9_-]))?/gi;
 
 /** Whether the last poteto-mode call in `text` turns it on, or null without a call. */
 export function lastPotetoCall(text: string): boolean | null {
