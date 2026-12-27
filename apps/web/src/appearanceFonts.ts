@@ -10,12 +10,12 @@ import {
   MIN_PROMPT_FONT_SIZE,
 } from "@t3tools/contracts/settings";
 
-/** Bundled with the app, so every machine shows the same default font. */
-export const BUNDLED_FONT_FAMILY = "Geist Mono Variable";
-const BUNDLED_FONT_LABEL = "Geist Mono";
+/** Bundled with the app, so every machine shows the same default font. Chinese comes from the system. */
+export const BUNDLED_FONT_FAMILY = "IBM Plex Sans Variable";
+const BUNDLED_CODE_FONT_LABEL = "Geist Mono";
 
 export const DEFAULT_SANS_FONT_STACK =
-  '"Geist Mono Variable", "Geist Mono", -apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif';
+  '"IBM Plex Sans Variable", "IBM Plex Sans", "PingFang SC", -apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif';
 
 // Some engines map `ui-monospace` to a proportional font, so prefer concrete names.
 export const DEFAULT_CODE_FONT_STACK =
@@ -288,7 +288,7 @@ export function displayFontFamily(family: string): string {
     .trim()
     .toLowerCase();
   if (label === "sf pro") return appearanceFontStack(family, DEFAULT_SANS_FONT_STACK);
-  if (label === "sf mono" || label === BUNDLED_FONT_LABEL.toLowerCase())
+  if (label === "sf mono" || label === BUNDLED_CODE_FONT_LABEL.toLowerCase())
     return DEFAULT_CODE_FONT_STACK;
   return cssFontFamilies(family) ?? "";
 }
@@ -307,7 +307,7 @@ export function resolveDefaultFamilyLabel(stack: string): string | null {
       continue;
     }
     if (isFontFamilyAvailable(family)) {
-      return family === BUNDLED_FONT_FAMILY ? BUNDLED_FONT_LABEL : family;
+      return family.replace(/ Variable$/, "");
     }
   }
   return null;
