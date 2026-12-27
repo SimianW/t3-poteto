@@ -15,7 +15,7 @@ import { useGT, plural, part } from "gt-react";
 import { CpuIcon, HardDriveIcon, MemoryStickIcon } from "lucide-react";
 import { use, useState, useSyncExternalStore } from "react";
 
-import { formatBytes } from "../../lib/formatBytes";
+import { formatBytes, formatBytesOf } from "../../lib/formatBytes";
 import { environmentHostPressureAtom, environmentPresentations } from "../../state/presentation";
 import { serverEnvironment } from "../../state/server";
 import { HiddenThreadContext } from "./backgroundThread";
@@ -198,7 +198,7 @@ export function ThreadDetailsMachineLoad({
     >
       <div
         className={cn(
-          "grid grid-cols-[auto_auto_minmax(1.5rem,1fr)_auto] gap-x-2.5",
+          "grid grid-cols-[auto_max-content_minmax(1.5rem,1fr)_auto] gap-x-2.5",
           THREAD_DETAILS_PANEL_READING_CLASS,
         )}
       >
@@ -233,7 +233,8 @@ export function ThreadDetailsMachineLoad({
             snapshot.totalMemoryBytes > 0 ? percentOf(usedMemory / snapshot.totalMemoryBytes) : null
           }
           tone={toneOf(pressure?.memory)}
-          value={`${formatBytes(usedMemory)} / ${formatBytes(snapshot.totalMemoryBytes)}`}
+          value={formatBytesOf(usedMemory, snapshot.totalMemoryBytes)}
+          ariaValue={`${formatBytes(usedMemory)} / ${formatBytes(snapshot.totalMemoryBytes)}`}
           tooltip={
             <span className="text-foreground">
               {pressure?.memory === undefined || pressure.memory === "none"
@@ -248,7 +249,7 @@ export function ThreadDetailsMachineLoad({
             label={gt({ context: "machine load row label" })`Disk`}
             fill={storage.primary.usedPercent}
             tone={toneOf(pressure?.disk)}
-            value={`${formatBytes(storage.primary.usedBytes)} / ${formatBytes(storage.primary.totalBytes)}`}
+            value={formatBytesOf(storage.primary.usedBytes, storage.primary.totalBytes)}
             ariaValue={gt`${{ used: formatBytes(storage.primary.usedBytes) }} of ${{ total: formatBytes(storage.primary.totalBytes) }} used, ${{ free: formatBytes(storage.primary.freeBytes) }} free`}
             tooltip={
               <DiskTooltip

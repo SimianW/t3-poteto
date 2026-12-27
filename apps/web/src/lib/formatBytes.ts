@@ -39,3 +39,21 @@ export function formatBytes(value: number): string {
   }
   return `${formatFixed(scaled.rounded, scaled.digits)} ${units[unitIndex]}`;
 }
+
+/** A part of a whole in the whole's unit, such as "10.5/16 GB", for places too narrow for two sizes. */
+export function formatBytesOf(part: number, whole: number): string {
+  const units = ["KB", "MB", "GB", "TB"] as const;
+  let divisor = 1_024;
+  let unitIndex = 0;
+  while (Number((whole / divisor).toFixed(1)) >= 1_024 && unitIndex < units.length - 1) {
+    divisor *= 1_024;
+    unitIndex += 1;
+  }
+  const scale = (bytes: number) => {
+    const oneDecimal = Number((bytes / divisor).toFixed(1));
+    return oneDecimal < 100 ? oneDecimal : Math.round(oneDecimal);
+  };
+  const total = scale(whole);
+  const used = scale(part);
+  return `${formatFixed(used, used < 100 ? 1 : 0)}/${formatFixed(total, Number.isInteger(total) ? 0 : 1)} ${units[unitIndex]}`;
+}
