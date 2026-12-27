@@ -281,6 +281,11 @@ button[data-activity="main"]:enabled:hover::before,
 button[data-activity="main"]:not([aria-expanded="true"]):enabled:hover::after {
   opacity: 1;
 }
+/* Under details, the bar takes the same inset fill as the rows above it, so no line parts them. */
+[data-thread-status][data-expanded] button[data-activity="main"]::before {
+  inset: 4px;
+  border-radius: 14px;
+}
 /* A notice that stays above the bar is not part of the button. */
 [data-activity="inner"]:has(> [data-dock-notice-host]:not(:empty))
   button[data-activity="main"]::after {
@@ -341,9 +346,8 @@ button[data-activity="main"]:enabled,
   letter-spacing: 0.01em;
 }
 [data-activity="details"] {
-  margin-inline: 10px;
-  padding-block: 6px;
-  border-bottom: 1px solid color-mix(in srgb, var(--foreground) 9%, transparent);
+  margin-inline: 4px;
+  padding-top: 4px;
 }
 [data-dock-card][data-open] > [data-activity="summary"] {
   border-top: 1px solid color-mix(in srgb, var(--foreground) 9%, transparent);
@@ -351,10 +355,10 @@ button[data-activity="main"]:enabled,
 [data-activity="row"] {
   width: 100%;
   height: 29px;
-  padding-inline: 4px;
+  padding-inline: 10px;
   justify-content: start;
   gap: 9px;
-  border-radius: 8px;
+  border-radius: 14px;
 }
 [data-activity="row"] > svg,
 [data-activity="command"] > svg {
@@ -365,7 +369,7 @@ button[data-activity="main"]:enabled,
   align-items: center;
   gap: 7px;
   min-width: 0;
-  margin-block: 3px;
+  margin: 3px 6px;
   padding: 6px 9px;
   border-radius: 9px;
   background: color-mix(in srgb, var(--foreground) 4.5%, transparent);
