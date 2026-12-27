@@ -4091,6 +4091,7 @@
   "6c11f1262e9345cf": "Show the question and its options",
   "8d81f55316b149aa": "Hide the question and its options",
   "2b5e43938bc6c7cf": "Dismiss question without answering",
+  "f64ab77c63dcfb9c": ["poteto-mode is on. Send ", ["command"], " to turn it off."],
   "22fd06b218d9da8a": "Submitting...",
   "90fb00d7799dd2a1": "Submit",
   "41f80cd5e5ee9ff2": "Next",

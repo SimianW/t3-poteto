@@ -4343,6 +4343,7 @@
   "6c11f1262e9345cf": "Visa frågan och dess alternativ",
   "8d81f55316b149aa": "Dölj frågan och dess alternativ",
   "2b5e43938bc6c7cf": "Stäng frågan utan att svara",
+  "f64ab77c63dcfb9c": ["poteto-mode är på. Skicka ", ["command"], " för att stänga av det."],
   "22fd06b218d9da8a": "Skickar...",
   "90fb00d7799dd2a1": "Skicka",
   "41f80cd5e5ee9ff2": "Nästa",

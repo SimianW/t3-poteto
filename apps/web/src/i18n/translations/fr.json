@@ -4616,6 +4616,7 @@
   "6c11f1262e9345cf": "Afficher la question et ses options",
   "8d81f55316b149aa": "Masquer la question et ses options",
   "2b5e43938bc6c7cf": "Ignorer la question sans répondre",
+  "f64ab77c63dcfb9c": ["poteto-mode est activé. Envoyez ", ["command"], " pour le désactiver."],
   "22fd06b218d9da8a": "Envoi...",
   "90fb00d7799dd2a1": "Envoyer",
   "41f80cd5e5ee9ff2": "Suivante",

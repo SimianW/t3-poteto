@@ -396,6 +396,7 @@ import type {
   TimelineTurnNavigation,
 } from "./chat/MessagesTimeline";
 import { ThreadTimeline } from "./chat/ThreadTimeline";
+import { usePotetoMode } from "./chat/usePotetoMode";
 import { NativeChildWorkDialog } from "./chat/NativeChildWorkDialog";
 import { ProviderSubagentBar } from "./chat/ProviderSubagentBar";
 import { getTriggerDisplayModelName } from "./chat/providerIconUtils";
@@ -790,6 +791,7 @@ export default function ChatView(props: ChatViewProps) {
     selectCompactionRows,
   );
   const serverThreadHistory = useThreadHistory(routeThreadDetailRef);
+  const potetoMode = usePotetoMode(routeThreadDetailRef, serverProjection, serverThreadHistory);
   const loadOldestTimelineHistory = (signal: AbortSignal) => {
     if (routeThreadDetailRef === null) return;
     return loadEarlierThreadHistory(
@@ -4585,6 +4587,7 @@ export default function ChatView(props: ChatViewProps) {
                                 onPromptEdit={prepareWorktreeOnEdit}
                                 canOperateThread={canOperateThread}
                                 reportedModelSelection={reportedModelSelection}
+                                potetoMode={potetoMode}
                                 multipleModelSelections={multipleModelSelections}
                                 supportsMultipleModels={
                                   serverConfig?.environment.capabilities

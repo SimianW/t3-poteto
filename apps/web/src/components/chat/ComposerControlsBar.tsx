@@ -22,6 +22,7 @@ import { resolveComposerTraitsInput } from "./composerProviderState";
 import { useApplyThreadModelPick } from "./useApplyThreadModelPick";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { ComposerEffortPicker } from "./ComposerModelEffort";
+import { ComposerPotetoMark } from "./ComposerPotetoMark";
 import type { useComposerProviderModel } from "./useComposerProviderModel";
 import { resolveComposerControlsOwnership } from "./composerControlsOwnership";
 
@@ -45,6 +46,7 @@ export function ComposerControlsBar(props: {
   selectedProviderModels: ServerProvider["models"];
   composerModelOptions: ReturnType<typeof useComposerProviderModel>["composerModelOptions"];
   reportedModelSelection: ChatComposerProps["reportedModelSelection"];
+  potetoMode: boolean;
   promptUltrathink: PromptUltrathink;
   onPromptEdit: (edit: (prompt: string) => string) => void;
   effortDisplay: EffortDisplay;
@@ -153,7 +155,11 @@ export function ComposerControlsBar(props: {
     promptUltrathink,
     onPromptEdit,
   });
+  // The width measurement collapses and then hides these from the last one back.
   const restingBlockDefs = [
+    ...(props.potetoMode
+      ? [{ id: "poteto", content: <ComposerPotetoMark iconOnly={composerControlsCollapsed} /> }]
+      : []),
     {
       id: "mode",
       content: (
@@ -247,7 +253,7 @@ export function ComposerControlsBar(props: {
       />
       <>
         {restingBlockDefs.map((def, index) => {
-          const hidden = index >= restingBlockDefs.length - restingHiddenBlockCount;
+          const hidden = index >= restingBlockDefs.length - measuredHiddenBlockCount;
           return (
             <div
               key={def.id}
