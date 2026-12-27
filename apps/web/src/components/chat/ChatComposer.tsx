@@ -583,7 +583,8 @@ export interface ChatComposerProps {
   activeProjectDefaultModelSelection: ModelSelection | null | undefined;
   activeThreadModelSelection: ModelSelection | null | undefined;
   reportedModelSelection?: ModelSelection | null;
-  potetoMode: boolean;
+  /** Null while poteto-mode is off. */
+  onTurnOffPoteto: (() => void) | null;
   activeProjectId: ProjectId | null;
   projectName?: string | undefined;
 
@@ -3316,6 +3317,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     });
   };
   const expandMobileComposerStable = useStableCallback(expandMobileComposer);
+  const turnOffPotetoStable = useStableCallback(() => {
+    props.onTurnOffPoteto?.();
+    // The mark leaves with the focus it had.
+    if (isComposerCollapsedMobile) expandMobileComposer();
+    else scheduleComposerFocus();
+  });
 
   // Escape dismisses the suggestion so Tab moves focus again.
   const { suggestion: promptSuggestion, dismiss: dismissPromptSuggestion } = usePromptSuggestion(
@@ -3522,7 +3529,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         selectedProviderModels={selectedProviderModels}
         composerModelOptions={composerModelOptions}
         reportedModelSelection={reportedModelSelection}
-        potetoMode={props.potetoMode}
+        onTurnOffPoteto={props.onTurnOffPoteto && turnOffPotetoStable}
         promptUltrathink={promptUltrathink}
         onPromptEdit={editPromptFromTraitsStable}
         compatibleRuntimeMode={compatibleRuntimeMode}

@@ -1,5 +1,7 @@
 import type { ThreadOutline } from "@t3tools/client-runtime/state/models";
 import type { ThreadHistoryMeta } from "@t3tools/client-runtime/state/threads";
+import type { MessageId } from "@t3tools/contracts/baseSchemas";
+import { isSlashCommand } from "@t3tools/shared/composerTrigger";
 
 const MAX_REMEMBERED_THREADS = 200;
 
@@ -14,15 +16,28 @@ export function lastPotetoCall(text: string): boolean | null {
   return call ? call[1] === undefined : null;
 }
 
+/**
+ * The sent text with a last line that turns poteto-mode off. A call the user wrote decides instead,
+ * and a native command such as `/compact` would take the line as its argument, so both stay as is.
+ */
+export function withPotetoOff(text: string, attachments: ReadonlyArray<unknown>): string {
+  return lastPotetoCall(text) === null && !isSlashCommand({ text, attachments })
+    ? `${text}\n/poteto-mode off`
+    : text;
+}
+
 export type PotetoSource = Pick<ThreadOutline, "messages" | "runs"> & {
   readonly thread: Pick<ThreadOutline["thread"], "activeProviderThreadId">;
 };
 
-/** What the loaded messages say about poteto-mode, or null when an unloaded one could decide it. */
-export function potetoModeFromMessages(
+/**
+ * The loaded message whose call keeps poteto-mode on, false when it is off, or null when an unloaded
+ * message could decide it.
+ */
+export function potetoCallFromMessages(
   { messages, runs, thread }: PotetoSource,
   history: Pick<ThreadHistoryMeta, "hasMoreHistory" | "gaps">,
-): boolean | null {
+): MessageId | false | null {
   const activeProviderThreadId = thread.activeProviderThreadId;
   for (const message of messages.toReversed()) {
     if (message.role !== "user" || message.createdBy !== "user" || message.notification) continue;
@@ -39,7 +54,7 @@ export function potetoModeFromMessages(
       run.providerThreadId !== activeProviderThreadId
     )
       continue;
-    return call;
+    return call && message.id;
   }
   return history.hasMoreHistory || history.gaps?.length ? null : false;
 }
@@ -54,4 +69,32 @@ export function rememberPotetoThread(
   return on
     ? [...threads, key].slice(-MAX_REMEMBERED_THREADS)
     : threads.filter((thread) => thread !== key);
+}
+
+/** A thread's key and the message its poteto-mode was dismissed at. */
+export type PotetoDismissal = readonly [threadKey: string, messageId: string];
+
+/** Whether the dismissal at `dismissedAt` covers `call`, the call that keeps the mode on. */
+export function isPotetoCallDismissed(
+  messages: ReadonlyArray<{ readonly id: string }>,
+  call: string | null,
+  dismissedAt: string | undefined,
+): boolean {
+  if (dismissedAt === undefined) return false;
+  if (call === null || call === dismissedAt) return true;
+  // Without its call loaded, a mode is dismissed at the newest message, so older calls are covered.
+  const position = (id: string) => messages.findIndex((message) => message.id === id);
+  return position(call) < position(dismissedAt);
+}
+
+/** The dismissals with this thread's one replaced or, with null, dropped; latest last. */
+export function rememberPotetoDismissal(
+  dismissals: ReadonlyArray<PotetoDismissal>,
+  key: string,
+  messageId: string | null,
+): ReadonlyArray<PotetoDismissal> {
+  const others = dismissals.filter(([thread]) => thread !== key);
+  return messageId === null
+    ? others
+    : [...others, [key, messageId] as const].slice(-MAX_REMEMBERED_THREADS);
 }

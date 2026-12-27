@@ -46,7 +46,8 @@ export function ComposerControlsBar(props: {
   selectedProviderModels: ServerProvider["models"];
   composerModelOptions: ReturnType<typeof useComposerProviderModel>["composerModelOptions"];
   reportedModelSelection: ChatComposerProps["reportedModelSelection"];
-  potetoMode: boolean;
+  /** Null while poteto-mode is off, which hides its mark. */
+  onTurnOffPoteto: (() => void) | null;
   promptUltrathink: PromptUltrathink;
   onPromptEdit: (edit: (prompt: string) => string) => void;
   effortDisplay: EffortDisplay;
@@ -157,8 +158,18 @@ export function ComposerControlsBar(props: {
   });
   // The width measurement collapses and then hides these from the last one back.
   const restingBlockDefs = [
-    ...(props.potetoMode
-      ? [{ id: "poteto", content: <ComposerPotetoMark iconOnly={composerControlsCollapsed} /> }]
+    ...(props.onTurnOffPoteto
+      ? [
+          {
+            id: "poteto",
+            content: (
+              <ComposerPotetoMark
+                iconOnly={composerControlsCollapsed}
+                onTurnOff={props.onTurnOffPoteto}
+              />
+            ),
+          },
+        ]
       : []),
     {
       id: "mode",

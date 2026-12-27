@@ -3707,6 +3707,7 @@ export default function ChatView(props: ChatViewProps) {
     activePendingUserInput,
     onAdvanceActivePendingUserInput,
     onRespondToApproval: onRespondToApprovalStable,
+    potetoDismissed: potetoMode.state === "dismissed",
     beginLocalDispatch,
     resetLocalDispatch,
     beginWorktreeSetup,
@@ -4587,7 +4588,9 @@ export default function ChatView(props: ChatViewProps) {
                                 onPromptEdit={prepareWorktreeOnEdit}
                                 canOperateThread={canOperateThread}
                                 reportedModelSelection={reportedModelSelection}
-                                potetoMode={potetoMode}
+                                onTurnOffPoteto={
+                                  potetoMode.state === "on" ? potetoMode.dismiss : null
+                                }
                                 multipleModelSelections={multipleModelSelections}
                                 supportsMultipleModels={
                                   serverConfig?.environment.capabilities

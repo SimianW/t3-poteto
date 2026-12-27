@@ -1,8 +1,9 @@
 import { useGT } from "gt-react";
+import { XIcon } from "lucide-react";
 import type { SVGProps } from "react";
 
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
-import { ComposerControlIcon } from "./ComposerControl";
+import { ComposerControl, ComposerControlIcon } from "./ComposerControl";
 
 function PotatoIcon(props: SVGProps<SVGSVGElement>) {
   return (
@@ -21,24 +22,39 @@ function PotatoIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-/** Says that poteto-mode is on in this thread. A status, so unlike its neighbors it has no hover. */
-export function ComposerPotetoMark({ iconOnly }: { iconOnly: boolean }) {
+/** Shows that poteto-mode is on in this thread; a click turns it off with the next message. */
+export function ComposerPotetoMark({
+  iconOnly,
+  onTurnOff,
+}: {
+  iconOnly: boolean;
+  onTurnOff: () => void;
+}) {
   const gt = useGT();
   const name = "Poteto";
-  const command = "/poteto-mode off";
-  const description = gt`poteto-mode is on. Send ${{ command }} to turn it off.`;
+  const description = gt`Turn off Poteto mode. The agent hears it with your next message.`;
   return (
     <Tooltip>
       <TooltipTrigger
         render={
-          <span
-            role="img"
+          <ComposerControl
+            size="xs"
+            className="group/poteto gap-1.5 px-1.5"
             aria-label={description}
-            className="inline-flex h-7 shrink-0 cursor-default select-none items-center gap-1.5 whitespace-nowrap px-1.5 text-foreground/70 text-sm sm:h-6 dark:text-muted-foreground"
+            onClick={onTurnOff}
           />
         }
       >
-        <ComposerControlIcon icon={PotatoIcon} size="xs" />
+        <ComposerControlIcon
+          icon={PotatoIcon}
+          size="xs"
+          className="group-hover/poteto:hidden group-focus-visible/poteto:hidden"
+        />
+        <ComposerControlIcon
+          icon={XIcon}
+          size="xs"
+          className="hidden group-hover/poteto:block group-focus-visible/poteto:block"
+        />
         <span data-composer-control-label className={iconOnly ? "sr-only" : undefined}>
           {name}
         </span>
