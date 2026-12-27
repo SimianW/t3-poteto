@@ -286,53 +286,46 @@ function AssistantMessageMeta({
   const speed = message.runId ? ctx.responseSpeeds.get(message.runId) : undefined;
 
   return (
-    <div className={cn("flex items-center gap-2 text-xs tabular-nums", className)}>
-      {speed ? <ResponseSpeedLabel speed={speed} /> : null}
-      <div
-        className={cn(
-          "flex items-center gap-2 transition-opacity duration-200",
-          alwaysVisible
-            ? "opacity-100"
-            : "opacity-0 pointer-coarse:opacity-100 focus-within:opacity-100 group-hover/assistant:opacity-100 has-[[aria-describedby]]:opacity-100",
-        )}
-      >
-        {projectedItem && projectedItem.item.status !== "completed" ? (
-          <AssistantStatusBadge status={projectedItem.item.status} />
-        ) : null}
-        <AssistantCopyButton
-          message={message}
-          showCopyButton={showCopyButton}
-          streaming={copyStreaming}
+    <div
+      className={cn(
+        "flex items-center gap-2 text-xs tabular-nums transition-opacity duration-200",
+        alwaysVisible
+          ? "opacity-100"
+          : "opacity-0 pointer-coarse:opacity-100 focus-within:opacity-100 group-hover/assistant:opacity-100 has-[[aria-describedby]]:opacity-100",
+        className,
+      )}
+    >
+      {projectedItem && projectedItem.item.status !== "completed" ? (
+        <AssistantStatusBadge status={projectedItem.item.status} />
+      ) : null}
+      <AssistantCopyButton
+        message={message}
+        showCopyButton={showCopyButton}
+        streaming={copyStreaming}
+      />
+      {projectedItem?.item.type === "assistant_message" ? (
+        <AssistantForkButton projectedItem={projectedItem} />
+      ) : null}
+      {!message.streaming && projectedItem ? (
+        <AssistantReplyButton message={message} itemId={projectedItem.sourceItemId} />
+      ) : null}
+      {!copyStreaming && message.text?.trim() && (
+        <ReadAloudButton
+          id={`${ctx.routeThreadKey}:${message.id}`}
+          text={message.text}
+          environmentId={ctx.activeThreadEnvironmentId}
+          windowsDrivePaths={ctx.windowsDrivePaths}
         />
-        {projectedItem?.item.type === "assistant_message" ? (
-          <AssistantForkButton projectedItem={projectedItem} />
-        ) : null}
-        {!message.streaming && projectedItem ? (
-          <AssistantReplyButton message={message} itemId={projectedItem.sourceItemId} />
-        ) : null}
-        {!copyStreaming && message.text?.trim() && (
-          <ReadAloudButton
-            id={`${ctx.routeThreadKey}:${message.id}`}
-            text={message.text}
-            environmentId={ctx.activeThreadEnvironmentId}
-            windowsDrivePaths={ctx.windowsDrivePaths}
-          />
-        )}
-        {!message.streaming && (
-          <SharedTooltipTrigger
-            render={<p className="text-muted-foreground text-xs tabular-nums" />}
-            label={formatChatTimestampTooltip(message.updatedAt, ctx.timestampFormat, m)}
-          >
-            {formatDayAwareTimestamp(
-              message.updatedAt,
-              ctx.timestampFormat,
-              undefined,
-              undefined,
-              m,
-            )}
-          </SharedTooltipTrigger>
-        )}
-      </div>
+      )}
+      {!message.streaming && (
+        <SharedTooltipTrigger
+          render={<p className="text-muted-foreground text-xs tabular-nums" />}
+          label={formatChatTimestampTooltip(message.updatedAt, ctx.timestampFormat, m)}
+        >
+          {formatDayAwareTimestamp(message.updatedAt, ctx.timestampFormat, undefined, undefined, m)}
+        </SharedTooltipTrigger>
+      )}
+      {speed ? <ResponseSpeedLabel speed={speed} /> : null}
     </div>
   );
 }
