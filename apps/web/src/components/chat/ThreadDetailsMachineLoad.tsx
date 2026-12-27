@@ -198,7 +198,7 @@ export function ThreadDetailsMachineLoad({
     >
       <div
         className={cn(
-          "grid grid-cols-[auto_max-content_minmax(1.5rem,1fr)_auto] gap-x-2.5",
+          "grid grid-cols-[auto_minmax(3.5rem,max-content)_minmax(1.5rem,1fr)_auto] gap-x-2.5",
           THREAD_DETAILS_PANEL_READING_CLASS,
         )}
       >

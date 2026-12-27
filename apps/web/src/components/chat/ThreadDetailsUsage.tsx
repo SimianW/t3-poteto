@@ -58,6 +58,7 @@ import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import {
   THREAD_DETAILS_PANEL_CHEVRON_CLASS,
+  THREAD_DETAILS_METER_GRID_CLASS,
   THREAD_DETAILS_PANEL_ICON_CLASS,
   THREAD_DETAILS_PANEL_READING_CLASS,
 } from "./threadDetailsPanelStyles";
@@ -184,12 +185,7 @@ export function ThreadDetailsUsage({
       title={gt`Usage limits`}
       showHeading={false}
     >
-      <div
-        className={cn(
-          "grid grid-cols-[auto_auto_minmax(3rem,1fr)_auto] gap-x-2.5",
-          THREAD_DETAILS_PANEL_READING_CLASS,
-        )}
-      >
+      <div className={cn(THREAD_DETAILS_METER_GRID_CLASS, THREAD_DETAILS_PANEL_READING_CLASS)}>
         {limits?.needsUsageAccess && providerInstanceId !== null ? (
           <UsageAccessRow
             environmentId={environmentId}
@@ -424,12 +420,7 @@ export function ThreadDetailsContext({
       title={gt`Context window`}
       showHeading={false}
     >
-      <div
-        className={cn(
-          "grid grid-cols-[auto_auto_minmax(3rem,1fr)_auto] gap-x-2.5",
-          THREAD_DETAILS_PANEL_READING_CLASS,
-        )}
-      >
+      <div className={cn(THREAD_DETAILS_METER_GRID_CLASS, THREAD_DETAILS_PANEL_READING_CLASS)}>
         <UsageRow
           icon={CircleGaugeIcon}
           label={gt({ context: "context window row label" })`Context`}
@@ -655,7 +646,7 @@ export function UsageRow({
   /** Tooltip details a screen reader reads after the value, as part of the row's name. */
   readonly description?: readonly string[];
   readonly tooltip: ReactNode;
-  /** A small button at the row's end. */
+  /** A small button that takes the icon's place while the row is pointed at or focused. */
   readonly action?: ReactNode;
   readonly opensUsage?: boolean;
 }) {
@@ -664,7 +655,7 @@ export function UsageRow({
   const rowProps = {
     "aria-label": [gt`${{ label }}: ${{ value: ariaValue }}`, ...description].join(". "),
     className: cn(
-      "col-span-4 grid h-7 grid-cols-subgrid items-center rounded-lg px-2.5 outline-none hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:data-popup-open:bg-white/[0.08]",
+      "group/usage-row col-span-4 grid h-7 grid-cols-subgrid items-center rounded-lg px-2.5 outline-none hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:data-popup-open:bg-white/[0.08]",
       opensUsage ? "cursor-pointer" : "cursor-default",
     ),
   };
@@ -681,7 +672,21 @@ export function UsageRow({
           )
         }
       >
-        <Icon aria-hidden className={THREAD_DETAILS_PANEL_ICON_CLASS} />
+        <span className="relative flex">
+          <Icon
+            aria-hidden
+            className={cn(
+              THREAD_DETAILS_PANEL_ICON_CLASS,
+              action &&
+                "group-focus-within/usage-row:opacity-0 group-hover/usage-row:opacity-0 pointer-coarse:opacity-0",
+            )}
+          />
+          {action ? (
+            <span className="absolute -inset-1.5 flex items-center justify-center opacity-0 group-focus-within/usage-row:opacity-100 group-hover/usage-row:opacity-100 pointer-coarse:opacity-100">
+              {action}
+            </span>
+          ) : null}
+        </span>
         <span
           className={cn(
             "flex min-w-0 items-center gap-1.5 font-medium text-foreground/80",
@@ -701,7 +706,6 @@ export function UsageRow({
             {valueIcon}
             {value}
           </span>
-          {action ? <span className="-me-1.5 ms-0.5 flex">{action}</span> : null}
         </span>
       </TooltipTrigger>
       {/* Rows sit 8px inside the card; clear its edge instead of overlapping it. */}

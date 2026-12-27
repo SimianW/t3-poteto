@@ -32,6 +32,11 @@ export const THREAD_DETAILS_PANEL_SELECT_ROW_CLASS = `${THREAD_DETAILS_PANEL_ROW
 
 export const THREAD_DETAILS_PANEL_LOCKED_ROW_CLASS = `h-7 w-full min-w-0 justify-start rounded-lg border-0 ${THREAD_DETAILS_PANEL_ROW_CONTENT_CLASS} text-[13px] font-medium text-foreground/80 sm:h-7 sm:text-[13px]`;
 
+// Limits and context are separate sections, so shared minimums line up their bars: the label column
+// fits "Session", the value column "100%".
+export const THREAD_DETAILS_METER_GRID_CLASS =
+  "grid grid-cols-[auto_minmax(3.5rem,auto)_minmax(3rem,1fr)_minmax(3rem,auto)] gap-x-2.5";
+
 export const THREAD_DETAILS_PANEL_ICON_CLASS = "size-4 shrink-0 text-muted-foreground";
 
 // Pointing at a chevron's own button brightens it, as the sidebar's row actions do.
