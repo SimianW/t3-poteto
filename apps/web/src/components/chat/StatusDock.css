@@ -292,6 +292,20 @@ button[data-activity="main"]:not([aria-expanded="true"]):enabled:hover::after {
   inset: 4px;
   border-radius: 12px;
 }
+/* The fill is the button: it takes the press beside the label, and the focus ring. */
+[data-thread-status][data-expanded] button[data-activity="main"]:enabled {
+  &::before {
+    pointer-events: auto;
+  }
+  &:focus-visible {
+    outline: none;
+    &::before {
+      opacity: 1;
+      outline: 2px solid var(--ring);
+      outline-offset: -2px;
+    }
+  }
+}
 /* A notice that stays above the bar is not part of the button. */
 [data-activity="inner"]:has(> [data-dock-notice-host]:not(:empty))
   button[data-activity="main"]::after {
