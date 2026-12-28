@@ -3,8 +3,8 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 
 import "@fontsource-variable/geist-mono";
-import "@fontsource-variable/ibm-plex-sans";
-import "@fontsource-variable/ibm-plex-sans/wght-italic.css";
+import "@fontsource-variable/hanken-grotesk";
+import "@fontsource-variable/hanken-grotesk/wght-italic.css";
 import "@fontsource-variable/inter";
 import "./index.css";
 

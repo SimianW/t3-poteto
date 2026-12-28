@@ -216,8 +216,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 @theme {
   --font-system: system-ui, sans-serif;
   --font-sans:
-    "IBM Plex Sans Variable", "IBM Plex Sans", "PingFang SC", -apple-system, BlinkMacSystemFont,
-    "Inter Variable", "Segoe UI", system-ui, sans-serif;
+    "Hanken Grotesk Variable", "Hanken Grotesk", "LXGW Neo XiHei", "PingFang SC", -apple-system,
+    BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif;
   --font-mono:
     "Geist Mono Variable", "Geist Mono", ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas,
     "Liberation Mono", monospace;
