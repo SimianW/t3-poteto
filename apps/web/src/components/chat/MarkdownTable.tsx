@@ -1,5 +1,5 @@
 import { T, useGT } from "gt-react";
-import { CheckIcon, CopyIcon } from "lucide-react";
+import { CopyIcon } from "lucide-react";
 import { useRef, type ComponentProps } from "react";
 
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
@@ -10,6 +10,7 @@ import {
   serializeTableElementToMarkdown,
 } from "@t3tools/shared/markdownClipboard";
 import { Button } from "../ui/button";
+import { CheckSwapIcon } from "../ui/check-swap-icon";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { ScrollArea } from "../ui/scroll-area";
 import { reportMarkdownActionFailure, type TableCopyFormat } from "./markdownActionFailure";
@@ -98,7 +99,7 @@ export function MarkdownTable({ children, ...props }: ComponentProps<"table">) {
             }
             label={copyLabel}
           >
-            {copied ? <CheckIcon className="size-3" /> : <CopyIcon className="size-3" />}
+            <CheckSwapIcon checked={copied} icon={CopyIcon} className="size-3" />
           </SharedTooltipTrigger>
           <MenuPopup align="end">
             <MenuItem onClick={() => handleCopy("markdown")}>

@@ -1,5 +1,5 @@
 import { useGT } from "gt-react";
-import { PlayIcon, WrapTextIcon, CheckIcon, CopyIcon } from "lucide-react";
+import { PlayIcon, WrapTextIcon, CopyIcon } from "lucide-react";
 import { toHtml } from "hast-util-to-html";
 import React, { use, useEffect, useState, type ReactNode } from "react";
 
@@ -18,6 +18,7 @@ import {
   syntheticFileNameForLanguageId,
 } from "../../pierre-icons";
 import { Button } from "../ui/button";
+import { CheckSwapIcon } from "../ui/check-swap-icon";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { HighlightedCodeLines } from "./HighlightedCodeLines";
 import {
@@ -200,7 +201,7 @@ export function MarkdownCodeBlock({
         />
       }
     >
-      {copied ? <CheckIcon className="size-3" /> : <CopyIcon className="size-3" />}
+      <CheckSwapIcon checked={copied} icon={CopyIcon} className="size-3" />
     </SharedTooltipTrigger>
   );
 

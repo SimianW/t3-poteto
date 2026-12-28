@@ -31,7 +31,7 @@ import type {
 import type { ServerProvider } from "@t3tools/contracts/server";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { lazy, Suspense, useRef, useState, type ReactNode } from "react";
-import { CheckIcon, ChevronDownIcon, CopyIcon } from "lucide-react";
+import { ChevronDownIcon, CopyIcon } from "lucide-react";
 
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { useFinishedToast } from "../../hooks/useFinishedToast";
@@ -43,6 +43,7 @@ import { textDirection } from "../../textDirection";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../ui/button";
+import { CheckSwapIcon } from "../ui/check-swap-icon";
 import { Input } from "../ui/input";
 import {
   Menu,
@@ -629,7 +630,7 @@ export function CopySignInLinkButton({
           // recorded before use.
           onClick={() => copyToClipboard(url, undefined)}
         >
-          {isCopied ? <CheckIcon /> : <CopyIcon />}
+          <CheckSwapIcon checked={isCopied} icon={CopyIcon} />
         </Button>
       }
       label={label}

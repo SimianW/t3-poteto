@@ -16,7 +16,7 @@ import {
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { EnvironmentConnectReachability } from "@t3tools/contracts/environmentHttp";
 import { useNavigate } from "@tanstack/react-router";
-import { CheckIcon, CopyIcon } from "lucide-react";
+import { CopyIcon } from "lucide-react";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import { type M, msg, T, useGT, useMessages, Var } from "gt-react";
@@ -54,6 +54,7 @@ import { CommandBlock } from "../CommandBlock";
 import { AccessOption, accessConfig } from "../auth/ConnectAgentSurface";
 import { useAccessEnvironment } from "../settings/useAccessEnvironment";
 import { Button } from "../ui/button";
+import { CheckSwapIcon } from "../ui/check-swap-icon";
 import { Dialog } from "../ui/dialog";
 import { RadioGroup } from "../ui/radio-group";
 import { Spinner } from "../ui/spinner";
@@ -829,7 +830,7 @@ function CopyRow({ label, value }: { readonly label: string; readonly value: str
         aria-label={gt`Copy ${{ label }}`}
         onClick={() => copyToClipboard(value, undefined)}
       >
-        {isCopied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
+        <CheckSwapIcon checked={isCopied} icon={CopyIcon} className="size-3.5" />
       </Button>
     </div>
   );

@@ -9,7 +9,7 @@ import {
 import { useAtomValue } from "@effect/atom-react";
 import * as Cause from "effect/Cause";
 import { type M, msg, T, useGT, Var, useMessages } from "gt-react";
-import { CheckIcon, CopyIcon } from "lucide-react";
+import { CopyIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { T3AppIcon } from "~/components/T3AppIcon";
@@ -20,6 +20,7 @@ import { sourceControlEnvironment } from "../../state/sourceControl";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { formatShortTimestamp } from "../../timestampFormat";
 import { Button, InlineButton } from "../ui/button";
+import { CheckSwapIcon } from "../ui/check-swap-icon";
 import { Spinner } from "../ui/spinner";
 import { RedactedSensitiveText } from "./RedactedSensitiveText";
 import { SettingsInset } from "./SettingsInset";
@@ -224,7 +225,7 @@ export function SourceControlAppSignInSettings({
               aria-label={isCopied ? gt`Copied` : gt`Copy code`}
               onClick={() => copyToClipboard(waiting.userCode, undefined)}
             >
-              {isCopied ? <CheckIcon /> : <CopyIcon />}
+              <CheckSwapIcon checked={isCopied} icon={CopyIcon} />
             </Button>
           </div>
           <div className="grid gap-2 sm:justify-items-end">

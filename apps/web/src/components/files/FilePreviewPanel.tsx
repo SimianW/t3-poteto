@@ -1,21 +1,14 @@
 import { SURFACE_SUBHEADER_CLASS } from "~/components/surfaceSubheader";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { type FileTabMode, useRightPanelStore } from "~/rightPanelStore";
-import {
-  DownloadIcon,
-  CopyIcon,
-  CheckIcon,
-  Code2Icon,
-  EyeIcon,
-  QuoteIcon,
-  Table2Icon,
-} from "lucide-react";
+import { DownloadIcon, CopyIcon, Code2Icon, EyeIcon, QuoteIcon, Table2Icon } from "lucide-react";
 import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
 import { shortcutLabelForCommand } from "~/keybindings";
 import { type MessageResolver } from "~/i18n/messages";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { namedClipboardTarget, useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { Button } from "~/components/ui/button";
+import { CheckSwapIcon } from "~/components/ui/check-swap-icon";
 import { Spinner } from "~/components/ui/spinner";
 import type { AssetResource } from "@t3tools/contracts/assets";
 import {
@@ -2144,7 +2137,7 @@ function FilePreviewPanelContent({
               label={isCopied ? gt`Copied` : gt`Copy contents`}
               onPress={() => copyToClipboard(copyableContents, previewPath)}
             >
-              {isCopied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
+              <CheckSwapIcon checked={isCopied} icon={CopyIcon} className="size-3.5" />
             </FileSurfaceAction>
           ) : null}
           {showsLargeText && absolutePath && relativePath ? (
@@ -2650,7 +2643,7 @@ function LargeFileActions(props: {
             .catch(showError);
         }}
       >
-        {isCopied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
+        <CheckSwapIcon checked={isCopied} icon={CopyIcon} className="size-3.5" />
       </FileSurfaceAction>
       {props.hideSave ? null : (
         <WorkspaceFileSaveAction

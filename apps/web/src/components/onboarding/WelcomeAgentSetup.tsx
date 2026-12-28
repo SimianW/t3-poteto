@@ -50,6 +50,7 @@ import {
 } from "../settings/ProviderAuthenticationSection";
 import { readProviderAuthCallbackMode } from "../settings/providerSignInRouting";
 import { Button, InlineButton } from "../ui/button";
+import { CheckSwapIcon } from "../ui/check-swap-icon";
 import { Input } from "../ui/input";
 
 type ComputerSettings = Pick<ServerSettings, "providerInstances" | "projectSettingsOverrides">;
@@ -935,7 +936,7 @@ function StepBody({
   const copyLink =
     unopenedUrl !== null ? (
       <Button size="xs" variant="outline" onClick={() => copyToClipboard(unopenedUrl, undefined)}>
-        {isCopied ? <CheckIcon /> : <CopyIcon />}
+        <CheckSwapIcon checked={isCopied} icon={CopyIcon} />
         <T>Copy link</T>
       </Button>
     ) : null;
@@ -1361,7 +1362,7 @@ function CopyCodeStep({
             onCopied();
           }}
         >
-          {isCopied ? <CheckIcon /> : <CopyIcon />}
+          <CheckSwapIcon checked={isCopied} icon={CopyIcon} />
           <T>Copy code</T>
         </Button>
         {otherWays}

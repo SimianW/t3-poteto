@@ -1,10 +1,11 @@
 import { msg, useGT } from "gt-react";
-import { CheckIcon, CopyIcon } from "lucide-react";
+import { CopyIcon } from "lucide-react";
 
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { cn } from "~/lib/utils";
 
 import { Button } from "./ui/button";
+import { CheckSwapIcon } from "./ui/check-swap-icon";
 
 export function CommandBlock({
   command,
@@ -42,7 +43,7 @@ export function CommandBlock({
         aria-label={isCopied ? gt`Copied` : gt`Copy command`}
         onClick={() => copyToClipboard(command, undefined)}
       >
-        {isCopied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
+        <CheckSwapIcon checked={isCopied} icon={CopyIcon} className="size-3.5" />
       </Button>
     </div>
   );

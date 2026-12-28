@@ -27,7 +27,6 @@ import {
   Trash2Icon,
   WrapTextIcon,
   XIcon,
-  CheckIcon,
   Code2Icon,
   CopyIcon,
   EyeIcon,
@@ -44,6 +43,7 @@ import { textDirection } from "~/textDirection";
 import ChatMarkdown from "~/components/ChatMarkdown";
 import { maskMarkdownFrontmatter } from "@t3tools/shared/markdownFrontmatter";
 import { Button } from "~/components/ui/button";
+import { CheckSwapIcon } from "~/components/ui/check-swap-icon";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import { toastManager } from "~/components/ui/toast";
 import { namedClipboardTarget, useCopyToClipboard } from "~/hooks/useCopyToClipboard";
@@ -664,7 +664,7 @@ export function AttachmentFilePreview(props: {
               );
           }}
         >
-          {isCopied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
+          <CheckSwapIcon checked={isCopied} icon={CopyIcon} className="size-3.5" />
         </FileSurfaceAction>
       ) : null}
       {revealLabel && !embedded ? (

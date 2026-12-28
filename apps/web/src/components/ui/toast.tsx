@@ -18,7 +18,6 @@ import {
   InfoIcon,
   TriangleAlertIcon,
   XIcon,
-  CheckIcon,
   ChevronDownIcon,
   ChevronUpIcon,
   CopyIcon,
@@ -26,6 +25,7 @@ import {
 
 import { cn } from "~/lib/utils";
 import { Button, buttonVariants } from "~/components/ui/button";
+import { CheckSwapIcon } from "~/components/ui/check-swap-icon";
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import {
@@ -173,7 +173,7 @@ function CopyErrorButton({ text }: { text: string }) {
       }
       label={label}
     >
-      {isCopied ? <CheckIcon className="size-3 text-success" /> : <CopyIcon className="size-3" />}
+      <CheckSwapIcon checked={isCopied} icon={CopyIcon} className="size-3" tone="success" />
     </SharedTooltipTrigger>
   );
 }

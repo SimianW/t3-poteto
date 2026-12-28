@@ -1,12 +1,13 @@
 import type { SnapShotSource } from "@t3tools/contracts/chatAttachment";
 import { useMessages, T, useGT } from "gt-react";
-import { CheckIcon, CopyIcon, ImageIcon, TextIcon } from "lucide-react";
+import { CopyIcon, ImageIcon, TextIcon } from "lucide-react";
 import { Suspense, useRef, useState } from "react";
 
 import { useRenderedAppearance } from "../../hooks/useTheme";
 import { cn } from "../../lib/utils";
 import { RenderErrorBoundary } from "../RenderErrorBoundary";
 import { Button } from "../ui/button";
+import { CheckSwapIcon } from "../ui/check-swap-icon";
 import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "../ui/popover";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import {
@@ -118,11 +119,11 @@ export function SnapShotCopyButton({
           />
         }
       >
-        {copied ? (
-          <CheckIcon className={expanded ? undefined : "size-3 text-primary"} aria-hidden="true" />
-        ) : (
-          <CopyIcon className={expanded ? undefined : "size-3"} aria-hidden="true" />
-        )}
+        <CheckSwapIcon
+          checked={copied}
+          icon={CopyIcon}
+          {...(!expanded && { className: "size-3", tone: "primary" })}
+        />
       </TooltipTrigger>
       <TooltipPopup side={side}>
         <T>Copy snapshot</T>

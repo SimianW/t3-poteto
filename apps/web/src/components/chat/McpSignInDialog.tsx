@@ -1,10 +1,11 @@
 import { T, useGT } from "gt-react";
-import { CheckIcon, CopyIcon, ExternalLinkIcon } from "lucide-react";
+import { CopyIcon, ExternalLinkIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { ensureLocalApi } from "../../localApi";
 import { Button } from "../ui/button";
+import { CheckSwapIcon } from "../ui/check-swap-icon";
 import {
   Dialog,
   DialogDescription,
@@ -131,7 +132,7 @@ export function useMcpSignInDialog(
                   <T>Open sign-in page</T>
                 </Button>
                 <Button variant="ghost" size="sm" onClick={() => copyToClipboard(url)}>
-                  {isCopied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
+                  <CheckSwapIcon checked={isCopied} icon={CopyIcon} />
                   <T>Copy link</T>
                 </Button>
               </div>
