@@ -676,7 +676,12 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
       rgb(0 0 0 / 96%) 82%,
       black 100%
     ),
-    linear-gradient(black, black), linear-gradient(black, black);
+    linear-gradient(
+      to top,
+      transparent var(--scroll-fade-end-hidden, 0px),
+      black var(--scroll-fade-end-shown, 0px)
+    ),
+    linear-gradient(black, black);
   -webkit-mask-position: top, bottom, right;
   -webkit-mask-repeat: no-repeat;
   -webkit-mask-size:
@@ -694,7 +699,12 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
       rgb(0 0 0 / 96%) 82%,
       black 100%
     ),
-    linear-gradient(black, black), linear-gradient(black, black);
+    linear-gradient(
+      to top,
+      transparent var(--scroll-fade-end-hidden, 0px),
+      black var(--scroll-fade-end-shown, 0px)
+    ),
+    linear-gradient(black, black);
   mask-position: top, bottom, right;
   mask-repeat: no-repeat;
   mask-size:
@@ -2321,6 +2331,11 @@ code {
   margin-top: 0.25rem;
 }
 
+/* A nested list keeps the rhythm of the items around it. */
+.chat-markdown li > :is(ul, ol) {
+  margin-block: 0.25rem 0;
+}
+
 /* GitHub-style task lists: the checkbox replaces the list marker. */
 .chat-markdown li.task-list-item {
   list-style-type: none;
@@ -3031,6 +3046,14 @@ code {
 
 .messages-timeline-scroll:focus-visible {
   outline: none;
+}
+
+/* Messages fade out behind the composer, so none show in the gap below it. */
+[data-workspace-area="conversation"]:has(
+  ~ [data-chat-composer-overlay]:not(.inset-0) [data-chat-composer-form]
+) {
+  --scroll-fade-end-hidden: 1.75rem;
+  --scroll-fade-end-shown: 3.25rem;
 }
 
 /* Not sent or not read yet: the steer tab's darker fill, with the text muted to match. The

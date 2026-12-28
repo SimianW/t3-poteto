@@ -185,7 +185,10 @@ export function SettingsScopeNotice({
   const notice = (
     <div className="space-y-3">
       {children ? (
-        <p role="status" className="px-3 text-sm text-muted-foreground sm:px-4">
+        <p
+          role="status"
+          className={cn("text-sm text-muted-foreground", inline ? "py-1" : "px-3 sm:px-4")}
+        >
           {children}
         </p>
       ) : null}

@@ -71,7 +71,7 @@ export function MarkdownTable({ children, ...props }: ComponentProps<"table">) {
   };
 
   return (
-    <div ref={containerRef} className="chat-markdown-table-container">
+    <div ref={containerRef} className="chat-markdown-table-container group/table relative">
       <ScrollArea
         radius="none"
         chainVerticalScroll
@@ -80,8 +80,8 @@ export function MarkdownTable({ children, ...props }: ComponentProps<"table">) {
       >
         <table {...props}>{children}</table>
       </ScrollArea>
-      {/* Stays within the row's px-1: the chat lane clips sideways overflow. */}
-      <div className="mt-0.5 -mx-1 flex items-center justify-end select-none">
+      {/* Over the end of the header row, so it takes no line of its own. */}
+      <div className="absolute end-0 top-1.5 rounded-md bg-background opacity-0 transition-opacity select-none group-hover/table:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100 pointer-coarse:opacity-100">
         <Menu>
           <SharedTooltipTrigger
             render={
