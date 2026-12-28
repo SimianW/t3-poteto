@@ -117,7 +117,7 @@ export function SidebarDragBoundary(props: {
 const SECTION_HEADER_CLASS_NAME = "mx-0.5 h-10 pt-4";
 
 function SectionCount(props: { count: number }) {
-  return <span className="font-normal tabular-nums opacity-70">{props.count}</span>;
+  return <span className="font-normal tabular-nums">{props.count}</span>;
 }
 
 /** Heads the threads of a section above the ones rows can be dropped in. */

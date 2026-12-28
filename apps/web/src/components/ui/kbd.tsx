@@ -20,7 +20,7 @@ function Kbd({
         "pointer-events-none inline-flex select-none items-center justify-center gap-0.5 font-medium [font-family:system-ui] text-2xs [&_svg:not([class*='size-'])]:size-3",
         variant === "inline"
           ? "tracking-wide opacity-55"
-          : "h-4.5 min-w-4.5 rounded-[5px] px-1 text-muted-foreground",
+          : "h-4.5 min-w-4.5 rounded-[5px] px-1 text-foreground/75",
         variant === "outline" && "border border-foreground/12 px-1.5",
         variant === "keycap" &&
           "h-5.5 min-w-5.5 rounded-[5px] border border-foreground/15 bg-background px-1 text-xs leading-none text-foreground shadow-[0_1px_0_var(--border),inset_0_-1px_1px_color-mix(in_srgb,var(--foreground)_5%,transparent)] dark:bg-foreground/8",
