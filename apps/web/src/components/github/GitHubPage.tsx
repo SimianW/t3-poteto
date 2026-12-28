@@ -186,8 +186,10 @@ function PeriodMenu({
         >
           {PERIOD_OPTIONS.map((option) => (
             <MenuRadioItem key={option.days} value={option.days} closeOnClick>
-              {m(option.label)}
-              <MenuShortcut className="max-sm:hidden">{option.digit}</MenuShortcut>
+              <span className="flex items-center gap-4">
+                {m(option.label)}
+                <MenuShortcut className="max-sm:hidden">{option.digit}</MenuShortcut>
+              </span>
             </MenuRadioItem>
           ))}
         </MenuRadioGroup>
