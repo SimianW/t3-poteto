@@ -33,8 +33,11 @@ function writeDismissal(key: string, messageId: string | null) {
   );
 }
 
-/** "dismissed" is on for the agent until the user's next message tells it otherwise. */
-export type PotetoState = "on" | "dismissed" | "off";
+/**
+ * "dismissed" is on for the agent until the user's next message tells it otherwise. "unknown" is not
+ * on as far as the loaded messages tell.
+ */
+export type PotetoState = "on" | "dismissed" | "off" | "unknown";
 
 /** Whether poteto-mode is on in the thread, remembered for when its call is not loaded. */
 export function usePotetoMode(
@@ -69,5 +72,8 @@ export function usePotetoMode(
     if (key === null) return;
     writeDismissal(key, dismissed ? null : call || (messages.at(-1)?.id ?? ""));
   });
-  return { state: on ? (dismissed ? "dismissed" : "on") : "off", toggle };
+  return {
+    state: on ? (dismissed ? "dismissed" : "on") : call === null ? "unknown" : "off",
+    toggle,
+  };
 }

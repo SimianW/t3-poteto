@@ -287,6 +287,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --animate-fade-in: fade-in 150ms ease-out;
   --animate-swap-in: fade-in 120ms ease-out;
   --animate-fade-out: fade-in 150ms ease-in reverse forwards;
+  /* The Poteto mark arrives: its outline draws, then its eyes open. */
+  --animate-poteto-outline: poteto-outline 420ms var(--ease-drawer);
+  --animate-poteto-eyes: fade-in 140ms ease-out 300ms backwards;
+  --animate-poteto-name: fade-in 180ms ease-out 80ms backwards;
   /* The voice level's bars grow in once when its capsule appears. */
   --animate-voice-level-in: voice-level-in 240ms ease-out;
   --color-warning-foreground: var(--warning-foreground);
@@ -429,6 +433,16 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   @keyframes fade-in {
     from {
       opacity: 0;
+    }
+  }
+  @keyframes poteto-outline {
+    from {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 0;
     }
   }
   @keyframes voice-level-in {

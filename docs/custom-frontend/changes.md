@@ -4,6 +4,7 @@ The newest change first, one line each. These lines appear in the sidebar's upda
 who installed Better T3, so write what a person will notice, in a few plain words. Leave out changes
 nobody sees. Don't reword a line once it is published: it would show up as new again.
 
+- The Poteto mark draws itself in when the mode turns on
 - Stronger text in the command menu and the selected chat
 - Clicked Poteto off by mistake? Click again to keep it on
 - Permission modes show their names and what they allow

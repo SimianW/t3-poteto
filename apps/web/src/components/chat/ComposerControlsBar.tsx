@@ -17,6 +17,8 @@ import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/
 import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import type { ServerProvider } from "@t3tools/contracts/server";
 import type { EffortDisplay } from "@t3tools/contracts/settings";
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { useState } from "react";
 import { cn } from "~/lib/utils";
 import { resolveComposerTraitsInput } from "./composerProviderState";
 import { useApplyThreadModelPick } from "./useApplyThreadModelPick";
@@ -157,16 +159,28 @@ export function ComposerControlsBar(props: {
     promptUltrathink,
     onPromptEdit,
   });
+  // The mark arrives only where the mode was seen off first: not in a thread that opens with it on.
+  const threadKey = scopedThreadKey(routeThreadRef);
+  const { potetoState } = props;
+  const [seenOffKey, setSeenOffKey] = useState<string | null>(null);
+  const seenOff =
+    potetoState === "off" || (potetoState === "unknown" && routeKind === "draft")
+      ? threadKey
+      : seenOffKey === threadKey && !showProviderUnavailable
+        ? seenOffKey
+        : null;
+  if (seenOff !== seenOffKey) setSeenOffKey(seenOff);
   // The width measurement collapses and then hides these from the last one back.
   const restingBlockDefs = [
-    ...(props.potetoState !== "off"
+    ...(potetoState === "on" || potetoState === "dismissed"
       ? [
           {
             id: "poteto",
             content: (
               <ComposerPotetoMark
                 iconOnly={composerControlsCollapsed}
-                dismissed={props.potetoState === "dismissed"}
+                arrives={seenOff !== null}
+                dismissed={potetoState === "dismissed"}
                 onToggle={props.onTogglePoteto}
               />
             ),
