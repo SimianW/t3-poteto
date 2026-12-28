@@ -4,6 +4,7 @@ The newest change first, one line each. These lines appear in the sidebar's upda
 who installed Better T3, so write what a person will notice, in a few plain words. Leave out changes
 nobody sees. Don't reword a line once it is published: it would show up as new again.
 
+- The Send button has a clean edge
 - Bold Chinese is clearly bold
 - Commands the agent ran show in the code font
 - Both thread menus use the same names and order
