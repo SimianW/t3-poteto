@@ -278,3 +278,36 @@ it.each([
 ])("names an update by its first sentence: %j", (markdown, headline) => {
   expect(updateHeadline(markdown)).toBe(headline);
 });
+
+describe("failed tool calls in a finished turn's fold", () => {
+  const command = (id: string, second: number, exitCode: number): TimelineEntry => {
+    const entry = work(id, "run", second);
+    if (entry.kind !== "work") throw new Error("expected work");
+    return {
+      ...entry,
+      entry: {
+        ...entry.entry,
+        tone: "tool",
+        itemType: "command_execution",
+        toolLifecycleStatus: exitCode === 0 ? "completed" : "failed",
+      },
+    };
+  };
+  const failureOf = (...exitCodes: number[]) =>
+    deriveMessagesTimelineRows({
+      timelineEntries: [
+        message("prompt", "run", 0, "Fix it", "user"),
+        ...exitCodes.map((exitCode, index) => command(`command-${index}`, index + 1, exitCode)),
+        message("reply", "run", 9, "All tests pass."),
+      ],
+      isWorking: false,
+      activeTurnStartedAt: null,
+      resolve: mSource,
+    } as never).flatMap((row) => (row.kind === "turn-fold" ? [row.failure] : []));
+
+  it("counts them and marks a turn that ends on one", () => {
+    expect(failureOf(0, 0)).toEqual([undefined]);
+    expect(failureOf(1, 0, 1)).toEqual([{ label: "2 failed", unresolved: true }]);
+    expect(failureOf(1, 0)).toEqual([{ label: "1 failed", unresolved: false }]);
+  });
+});

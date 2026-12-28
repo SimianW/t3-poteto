@@ -181,6 +181,7 @@ import {
 import { useThreadFindPositionReader } from "./useThreadFindPositionReader";
 import { ThreadActivityAnnouncer } from "./ThreadActivityAnnouncer";
 import { useStableHandoffRuns, useIncrementalTimelineRows, useStableRows } from "./useTimelineRows";
+import { failedToolIconClassName, TraceSignal } from "./TraceSignal";
 import { useClientSettings } from "../../hooks/useSettings";
 import { useAtomValue } from "@effect/atom-react";
 import { serverEnvironment } from "../../state/server";
@@ -2488,6 +2489,17 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
                 </>
               ) : null}
               {error ? `${row.label}, ${error}` : row.label}
+              {row.failure?.unresolved ? (
+                <>
+                  <span className="sr-only">, </span>
+                  <span className="ms-2.5 inline-flex items-center gap-1 align-bottom font-medium text-foreground">
+                    <TraceSignal pattern="fail" className={failedToolIconClassName} />
+                    {row.failure.label}
+                  </span>
+                </>
+              ) : row.failure ? (
+                `, ${row.failure.label}`
+              ) : null}
             </>
           }
         />

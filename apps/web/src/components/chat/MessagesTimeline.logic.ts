@@ -685,6 +685,7 @@ type MessagesTimelineRowContent =
       hasUpdates?: true;
       /** The live turn's working row, when these updates come right under it: one line, not two. */
       workingSince?: string;
+      failure?: FoldFailure;
       deferredWorkItemIds?: ReadonlyArray<string>;
       id: string;
       createdAt: string;
@@ -1795,6 +1796,31 @@ function countSubagents(entries: Iterable<TimelineEntry | undefined>): number {
   return agents.size;
 }
 
+/** Failed tool calls folded out of sight, and whether the last call was one of them. */
+export interface FoldFailure {
+  readonly label: string;
+  readonly unresolved: boolean;
+}
+
+function foldFailure(
+  entries: ReadonlyArray<TimelineEntry | undefined>,
+  resolve: MessageResolver,
+): { failure?: FoldFailure } {
+  const failures = entries.flatMap((entry) =>
+    entry?.kind === "work" && workLogEntryIsToolLike(entry.entry)
+      ? [workEntryDisplayIndicatesToolFailure(entry.entry)]
+      : [],
+  );
+  const count = failures.filter(Boolean).length;
+  if (count === 0) return {};
+  return {
+    failure: {
+      label: resolve(msg`${{ count }} failed`),
+      unresolved: failures.at(-1) === true,
+    },
+  };
+}
+
 function joinFoldLabel(
   label: string,
   updates: number,
@@ -2729,6 +2755,8 @@ export function deriveMessagesTimelineRows(
           expanded ? timelineEntry : (lastHidden ?? timelineEntry),
         ),
         runId: updateFold.key,
+        // The turn still going may yet fix what failed.
+        ...(section.isLast && input.isWorking ? {} : foldFailure(section.entries, resolve)),
         label: updateFoldLabel(section, {
           isWorking: input.isWorking,
           latestRun: input.latestRun ?? null,
@@ -2778,6 +2806,10 @@ export function deriveMessagesTimelineRows(
               timelineEntryById.get([...turnFold.hiddenEntryIds].at(-1)!),
             ),
         runId: turnFold.runId,
+        ...foldFailure(
+          [...turnFold.hiddenEntryIds].map((id) => timelineEntryById.get(id)),
+          resolve,
+        ),
         label: joinFoldLabel(
           turnFold.label,
           0,
@@ -3854,7 +3886,9 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         (a.kind !== "turn-fold" ||
           (bf.kind === "turn-fold" &&
             a.hasUpdates === bf.hasUpdates &&
-            a.workingSince === bf.workingSince)) &&
+            a.workingSince === bf.workingSince &&
+            a.failure?.label === bf.failure?.label &&
+            a.failure?.unresolved === bf.failure?.unresolved)) &&
         anchors.length === nextAnchors.length &&
         anchors.every((id, index) => id === nextAnchors[index])
       );
