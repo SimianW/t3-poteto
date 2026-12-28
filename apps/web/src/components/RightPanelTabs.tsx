@@ -90,6 +90,7 @@ import {
 } from "~/keybindings";
 import { readLocalApi } from "~/localApi";
 import { useStableCallback } from "~/hooks/useStableCallback";
+import { AddSideChatButton } from "~/components/chat/AddSideChatButton";
 import { useSideThreadTabActions } from "~/components/chat/useSideThreadTabActions";
 import { Button } from "~/components/ui/button";
 import { AndroidIcon, AppleIcon } from "~/components/Icons";
@@ -2074,6 +2075,13 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             </div>
           ) : null}
         </div>
+        {focusedSurface?.kind === "thread" && props.panelThreadRef ? (
+          <AddSideChatButton
+            parentRef={props.panelThreadRef}
+            surface={focusedSurface}
+            onAdd={sideThreadActions.addToChat}
+          />
+        ) : null}
         {props.layoutControls}
         {ownsDesktopTitleBar && !props.layoutControls ? (
           <span aria-hidden className="hidden w-24 shrink-0 wco:block" />

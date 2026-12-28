@@ -12,6 +12,7 @@ import { msg, useGT, useMessages } from "gt-react";
 import {
   CheckIcon,
   ChevronLeftIcon,
+  HistoryIcon,
   Minimize2Icon,
   PlayIcon,
   CornerUpRightIcon,
@@ -581,7 +582,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
         render={
           <button
             type="button"
-            className="flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-(--control-radius) px-2 font-medium text-base text-foreground/80 tabular-nums outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-64 sm:text-sm aria-pressed:bg-accent/60 aria-pressed:text-foreground [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:text-muted-foreground"
+            className="flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-(--control-radius) px-2 font-medium text-base text-foreground/80 tabular-nums outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-64 sm:text-sm aria-pressed:bg-primary/15 aria-pressed:text-foreground aria-pressed:hover:bg-primary/25 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:text-muted-foreground aria-pressed:[&_svg]:text-primary"
             {...pointerFocusProps}
             aria-pressed={!keepFullHistory}
             aria-label={gt`Compact ${{ tokens: compactTokens }} tokens of history before sending`}
@@ -602,8 +603,13 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
           </>
         }
       >
-        <Minimize2Icon aria-hidden="true" />
-        <span className="@max-[480px]/composer-surface:hidden">
+        {/* The word tells the two states apart, so it stays at every width. */}
+        {keepFullHistory ? (
+          <HistoryIcon aria-hidden="true" />
+        ) : (
+          <Minimize2Icon aria-hidden="true" />
+        )}
+        <span>
           {keepFullHistory
             ? gt({ context: "keep full history instead of compacting" })`Keep`
             : gt({ context: "verb, compact history before sending" })`Compact`}

@@ -13,6 +13,9 @@ const HANDOFF_MS = 120;
 const GENERATED_HANDOFF_MS = 120_000;
 const GENERATED_PREFIX = "generated:";
 const REVEAL_TIMEOUT_MS = 5500;
+/** A loaded image is clear about 800 ms after it arrives. Decoding and frame steps add some 80 ms. */
+const DISSOLVE_MS = 570;
+const BLEND_MS = 150;
 const CARD_BG = { light: "#F5F5F5", dark: "#1B1B1B" };
 
 const parked = new Map<unknown, Cover[]>();
@@ -31,6 +34,12 @@ function supportsCover() {
     !info || !/swiftshader|llvmpipe/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
   gl.getExtension("WEBGL_lose_context")?.loseContext();
   return accelerated;
+}
+
+/** The mosaic with a quicker dissolve; Image FX takes three seconds. */
+function mosaicPreset(engine: Engine, mode: "light" | "dark") {
+  const preset = engine.PRESETS["pixels-organic"].modes[mode];
+  return { ...preset, revealConfig: { ...preset.revealConfig, duration: DISSOLVE_MS / 1_000 } };
 }
 
 const isLoaded = (image: HTMLImageElement) => image.complete && image.naturalWidth > 0;
@@ -63,7 +72,7 @@ function createCover(host: HTMLElement) {
     mode = currentMode();
     layer.style.backgroundColor = CARD_BG[mode];
     if (!engine || !instance) return;
-    engine.setInstancePreset(instance, engine.PRESETS["pixels-organic"].modes[mode]);
+    engine.setInstancePreset(instance, mosaicPreset(engine, mode));
     engine.setInstanceCardBg(instance, CARD_BG[mode]);
   });
   theme.observe(ownerDocument.documentElement, { attributeFilter: ["class"] });
@@ -135,7 +144,7 @@ function createCover(host: HTMLElement) {
       instance = loaded.createInstance({
         ...measure(),
         canvas: shaderCanvas,
-        preset: loaded.PRESETS["pixels-organic"].modes[mode],
+        preset: mosaicPreset(loaded, mode),
         cardBg: CARD_BG[mode],
       });
     })
@@ -170,7 +179,7 @@ function createCover(host: HTMLElement) {
       ...size,
       image: source,
       // The shader overscans the edges slightly. Blend back to the exact crop.
-      onRevealComplete: () => fade(150),
+      onRevealComplete: () => fade(BLEND_MS),
     });
   };
 
