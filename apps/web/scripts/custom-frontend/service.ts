@@ -1,6 +1,6 @@
 // oxlint-disable effecttsgo/node-builtin-import -- A tiny always-on Node service run by launchd, outside the Effect runtime.
 /**
- * Serves the sidebar's GitHub calendar (GET /github-contributions.json) and the frontend switch
+ * Serves the GitHub page's data (GET /github-contributions.json) and the frontend switch
  * (GET /frontend, POST /frontend/{toggle,custom,standard}) to the desktop app's pages only. The
  * sidebar's update button reads GET /frontend/update?app=<version on offer> and posts to it.
  */
@@ -49,7 +49,7 @@ const server = NodeHttp.createServer((req, res) => {
     });
     res.end(body);
   };
-  const path = req.url?.split("?")[0];
+  const [path, search] = req.url?.split("?") ?? [];
   if (req.method === "OPTIONS") {
     res
       .writeHead(204, {
@@ -61,7 +61,7 @@ const server = NodeHttp.createServer((req, res) => {
     return;
   }
   if (req.method === "GET" && path === "/github-contributions.json") {
-    readContributions().then(
+    readContributions(search === "fresh").then(
       (body) => json(200, body),
       (error: unknown) => {
         console.warn(`[github-contributions] ${String(error)}`);

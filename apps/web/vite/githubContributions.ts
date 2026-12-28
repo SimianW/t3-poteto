@@ -13,15 +13,14 @@ export function githubContributionsPlugin(): Plugin {
     name: "t3code:github-contributions",
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        if (req.method !== "GET" || req.url?.split("?")[0] !== GITHUB_CONTRIBUTIONS_PATH) {
-          return next();
-        }
+        const [path, search] = req.url?.split("?") ?? [];
+        if (req.method !== "GET" || path !== GITHUB_CONTRIBUTIONS_PATH) return next();
         // Only the desktop app's signed requests: other local processes and browsers get nothing.
         if (typeof req.headers[DESKTOP_FRONTEND_HEADER] !== "string") {
           res.writeHead(404).end();
           return;
         }
-        read().then(
+        read(search === "fresh").then(
           (body) => {
             res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
             res.end(body);
