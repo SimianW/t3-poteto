@@ -2324,6 +2324,7 @@ export default function ChatView(props: ChatViewProps) {
   };
   const sendAppMessageStable = useStableCallback(sendAppMessage);
   const queuedRunsControlRef = useRef<QueuedRunsControlHandle>(null);
+  const [closingQueueKey, setClosingQueueKey] = useState<string | null>(null);
   const steerNextQueuedMessage = (repeat = false) =>
     routeKind !== "draft" && queuedRunsControlRef.current?.steerNext(repeat) === true;
   const steerNextQueuedMessageStable = useStableCallback(steerNextQueuedMessage);
@@ -3866,6 +3867,7 @@ export default function ChatView(props: ChatViewProps) {
     isServerThread && activeThread ? (
       <>
         <QueuedRunsControl
+          key={routeThreadKey}
           ref={queuedRunsControlRef}
           canOperateThread={canOperateThread}
           steerShortcut={steerShortcut}
@@ -3882,6 +3884,7 @@ export default function ChatView(props: ChatViewProps) {
             { openQuestionCount: pendingUserInputs.length },
             messages,
           )}
+          onClosingChange={(closing) => setClosingQueueKey(closing ? routeThreadKey : null)}
           onEditQueuedRun={queuedRunEdit.beginEdit}
           onCancelEdit={queuedRunEdit.cancelEdit}
           timestampFormat={timestampFormat}
@@ -3948,6 +3951,8 @@ export default function ChatView(props: ChatViewProps) {
         message.inputIntent === "queued_turn" &&
         !serverProjection?.messages.some((committed) => committed.id === message.id),
     );
+  // Its last removed message still closes after the queue is empty.
+  const showsQueue = hasQueuedTurns || closingQueueKey === routeThreadKey;
   const hiddenThreadKeys = useHiddenThreadKeys();
   const threadIsWorking = isPreparingWorktree || isWorking;
   const dockRunId = activeRuntime?.activeRunId ?? activeActivityRun?.runId ?? null;
@@ -4014,7 +4019,7 @@ export default function ChatView(props: ChatViewProps) {
     !hasThreadNow &&
     threadStatusLine === null &&
     pendingGuestMessageCount === 0 &&
-    !hasQueuedTurns &&
+    !showsQueue &&
     missingWorkspace === null ? (
       pendingHandoff
     ) : (
@@ -4034,7 +4039,7 @@ export default function ChatView(props: ChatViewProps) {
             onFileOpen={openFileAttachmentStable}
           />
         ) : null}
-        {hasQueuedTurns ? queuedRunsControl : null}
+        {showsQueue ? queuedRunsControl : null}
         {missingWorkspace !== null && activeThreadRef !== null ? (
           <MissingWorkspaceWarning
             thread={activeThreadRef}

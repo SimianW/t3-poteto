@@ -1,6 +1,7 @@
 import { RegistryContext } from "@effect/atom-react";
 import type { EnvironmentThreadState } from "@t3tools/client-runtime/state/threads";
 import { RunId } from "@t3tools/contracts/baseSchemas";
+import * as Cause from "effect/Cause";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
@@ -276,4 +277,50 @@ it("shows model mentions in a queued message as chips", async () => {
   await expect
     .element(page.getByText("model:codex/gpt-6.1", { exact: false }))
     .not.toBeInTheDocument();
+});
+
+it("takes a removed message out at once, and only a failed cancel brings it back", async () => {
+  setup();
+  const queue = (...names: ReadonlyArray<string>) => ({
+    activeRun: { id: "run:active" },
+    canPromoteToSteer: false,
+    queuedRuns: names.map((name) => ({
+      run: { id: RunId.make(`run:${name}`), userMessageId: `message:${name}` },
+      text: name,
+      attachments: [],
+      stopBlocksPromotion: false,
+    })),
+  });
+  state.workflow = queue("First", "Second");
+  const onClosingChange = vi.fn();
+  const ui = () => <QueuedRunsControl {...baseProps} onClosingChange={onClosingChange} />;
+  await using screen = await renderUi(ui());
+  const messages = screen.getByRole("listitem");
+  const removeFirst = async (result: Promise<unknown>) => {
+    state.commandResult = result;
+    await screen.getByRole("button", { name: "Remove queued message" }).first().click();
+  };
+
+  const failing = Promise.withResolvers<unknown>();
+  await removeFirst(failing.promise);
+  await expect.element(screen.getByRole("region", { name: "1 queued message" })).toBeVisible();
+  expect(messages.elements()).toHaveLength(1);
+  await act(async () => failing.resolve(AsyncResult.failure(Cause.fail(new Error("Offline")))));
+  await expect.element(screen.getByRole("region", { name: "2 queued messages" })).toBeVisible();
+  expect(messages.elements()).toHaveLength(2);
+
+  // The answer comes before the projection drops the run.
+  await removeFirst(Promise.resolve(AsyncResult.success(undefined)));
+  await vi.waitFor(() => expect(screen.container.querySelectorAll("li")).toHaveLength(1));
+  await expect.element(messages).toHaveTextContent("Second");
+
+  // The projection empties the queue while its last message still closes.
+  state.workflow = queue("Second");
+  await screen.rerender(ui());
+  onClosingChange.mockClear();
+  await removeFirst(Promise.resolve(AsyncResult.success(undefined)));
+  state.workflow = queue();
+  await screen.rerender(ui());
+  await vi.waitFor(() => expect(screen.container.querySelector("li")).toBeNull());
+  expect(onClosingChange.mock.calls).toEqual([[true], [false]]);
 });
