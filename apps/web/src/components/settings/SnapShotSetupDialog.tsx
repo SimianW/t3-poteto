@@ -46,7 +46,7 @@ const GNOME_ACCESS_COPY = {
   },
   disabled: {
     title: msg("Enable the extension"),
-    description: msg("Enable T3 Code SnapShots to start capturing windows."),
+    description: msg("Enable T3 Code Snapshots to start capturing windows."),
   },
   enabled: {
     title: msg("Capture is ready"),

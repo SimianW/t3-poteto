@@ -196,7 +196,7 @@ export function AddEnvironmentDialog({
     handleOpenChange(false);
     toastManager.add({
       type: "success",
-      title: routeTarget ? gt`Route added` : gt`Environment connected`,
+      title: routeTarget ? gt`Route added` : gt`Machine connected`,
       description: routeTarget
         ? gt`${{ environment: routeTarget.label }} can now be reached over SSH ${{ host: target.alias }}.`
         : gt`${{ host: target.alias }} is ready over an SSH-managed tunnel.`,
@@ -290,7 +290,7 @@ export function AddEnvironmentDialog({
         : {
             type: "success",
             title: gt`Backend added`,
-            description: gt`The environment is saved and will reconnect on app startup.`,
+            description: gt`The machine is saved and will reconnect on app startup.`,
           },
     );
     setIsAddingSavedBackend(false);
@@ -609,7 +609,7 @@ export function AddEnvironmentDialog({
               ? gt`Add a route to ${{ environment: routeTarget.label }}`
               : prefill
                 ? gt`Connect to ${{ environment: prefill.label }}`
-                : gt`Add environment`}
+                : gt`Add machine`}
           </DialogTitle>
           <DialogDescription>
             {routeTarget
@@ -672,7 +672,7 @@ export function AddEnvironmentDialog({
               ? { type: "button" as const, onClick: () => void handleAddSavedBackend() }
               : { type: "submit" as const, form: remoteFormId })}
           >
-            {isAddingSavedBackend ? gt`Adding…` : routeTarget ? gt`Add route` : gt`Add environment`}
+            {isAddingSavedBackend ? gt`Adding…` : routeTarget ? gt`Add route` : gt`Add machine`}
           </Button>
         </DialogFooter>
       </DialogPopup>

@@ -379,7 +379,7 @@ export function SnapShotSettings() {
     <SettingsPageContainer
       searchTargetFallbacks={unavailableMessage ? { "snap-shot-enabled": "snap-shot" } : {}}
     >
-      <SettingsSection id="snap-shot" title={gt`SnapShots`} hideTitle>
+      <SettingsSection id="snap-shot" title={gt`Snapshots`} hideTitle>
         {unavailableMessage ? (
           <div className="flex flex-col items-center py-16 text-center">
             <EmptyMedia variant="icon">
@@ -387,7 +387,7 @@ export function SnapShotSettings() {
             </EmptyMedia>
             <h2 className="text-sm font-semibold">{unavailableMessage}</h2>
             <p className="mt-1 max-w-sm text-pretty text-sm text-muted-foreground">
-              <T>SnapShots capture the window you're using and attach it to your draft.</T>
+              <T>Snapshots capture the window you're using and attach it to your draft.</T>
             </p>
           </div>
         ) : (

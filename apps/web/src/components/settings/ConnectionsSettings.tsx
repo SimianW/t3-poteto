@@ -241,11 +241,11 @@ function AccessSettings() {
                 })
               }
             >
-              {gt`All environments`}
+              {gt`All machines`}
             </Button>
           }
         >
-          {m(msg("This environment is no longer available."))}
+          {m(msg("This machine is no longer available."))}
         </SettingsEmpty>
       </SettingsPageContainer>
     );
@@ -1700,7 +1700,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
       action={
         <Button size="sm" variant="outline" onClick={() => handleAddBackendDialogOpenChange(true)}>
           <PlusIcon />
-          <T>Add environment</T>
+          <T>Add machine</T>
         </Button>
       }
       banner={
@@ -1713,11 +1713,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
         ) : undefined
       }
     >
-      <SettingsSection
-        {...searchableSetting("remote-environments")}
-        title={gt`Environments`}
-        hideTitle
-      >
+      <SettingsSection {...searchableSetting("remote-environments")} title={gt`Machines`} hideTitle>
         {primaryEnvironment ? (
           <ThisEnvironmentItem
             environment={primaryEnvironment}

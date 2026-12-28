@@ -113,7 +113,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string | Msg
   "/settings/chat": msg("Chat"),
   "/settings/diffs": msg("Diffs & pull requests"),
   "/settings/keybindings": msg("Keybindings"),
-  "/settings/snap-shot": msg("SnapShots"),
+  "/settings/snap-shot": msg("Snapshots"),
   "/settings/providers": msg("Providers"),
   "/settings/threads": msg("Thread defaults"),
   "/settings/browser": msg("Browser"),
@@ -122,7 +122,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string | Msg
   "/settings/tools": msg("Tools"),
   "/settings/source-control": msg("Source control & issues"),
   "/settings/worktrees": msg("Worktrees"),
-  "/settings/connections": msg("Environments"),
+  "/settings/connections": msg("Machines"),
   "/settings/access": msg("Sharing & access"),
   "/settings/secrets": msg("Secrets"),
   "/settings/maintenance": msg("Maintenance"),
@@ -216,7 +216,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
   },
   {
     id: "machines",
-    heading: msg("Machines"),
+    heading: msg("Machines & access"),
     paths: ["/settings/connections", "/settings/access", "/settings/secrets"],
   },
   {
@@ -1368,7 +1368,7 @@ const SETTINGS_SEARCH_ITEMS = [
   ...KEYBINDING_SEARCH_ITEMS,
   {
     id: "snap-shot-enabled",
-    title: msg("SnapShots"),
+    title: msg("Snapshots"),
     searchTerms: [msg("window capture screenshot")],
     to: "/settings/snap-shot",
   },
@@ -1864,9 +1864,11 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "remote-environments",
-    title: msg("Environments"),
+    title: msg("Machines"),
     to: "/settings/connections",
-    searchTerms: [msg("add pair backend host code ssh config agent tunnel saved t3 connect")],
+    searchTerms: [
+      msg("environments add pair backend host code ssh config agent tunnel saved t3 connect"),
+    ],
   },
   {
     id: "load-balancing",

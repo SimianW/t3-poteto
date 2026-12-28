@@ -57,7 +57,7 @@ function Owner({ prefill = null }: { readonly prefill?: AddEnvironmentPrefill | 
   return (
     <AppAtomRegistryProvider>
       <button type="button" onClick={() => setOpen(true)}>
-        Add environment
+        Add machine
       </button>
       <AddEnvironmentDialog
         open={open}
@@ -82,14 +82,14 @@ const remoteCard = () => page.getByRole("radio", { name: /Remote link/ });
 const sshCard = () => page.getByRole("radio", { name: /^SSH/ });
 
 async function openDialogOnSsh() {
-  await userEvent.click(page.getByRole("button", { name: "Add environment" }));
+  await userEvent.click(page.getByRole("button", { name: "Add machine" }));
   await userEvent.click(sshCard());
   await expect.element(sshCard()).toHaveAttribute("aria-checked", "true");
 }
 
 async function expectDefaultModeAfterReopen() {
   await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
-  await userEvent.click(page.getByRole("button", { name: "Add environment" }));
+  await userEvent.click(page.getByRole("button", { name: "Add machine" }));
   await expect.element(remoteCard()).toHaveAttribute("aria-checked", "true");
   await expect.element(sshCard()).toHaveAttribute("aria-checked", "false");
   await expect.element(page.getByPlaceholder("backend.example.com")).toBeInTheDocument();
@@ -104,9 +104,7 @@ describe("AddEnvironmentDialog", () => {
     );
 
     await userEvent.fill(page.getByPlaceholder("PAIRCODE"), "PAIRCODE");
-    await userEvent.click(
-      page.getByRole("dialog").getByRole("button", { name: "Add environment" }),
-    );
+    await userEvent.click(page.getByRole("dialog").getByRole("button", { name: "Add machine" }));
 
     await vi.waitFor(() => expect(mocks.connectPairing).toHaveBeenCalledOnce());
     expect(mocks.connectPairing.mock.calls[0]![0]).toMatchObject({ expectedEnvironmentId: vm });
@@ -121,9 +119,7 @@ describe("AddEnvironmentDialog", () => {
 
     await userEvent.click(sshCard());
     await userEvent.fill(page.getByPlaceholder("Search hosts or type devbox"), "devbox");
-    await userEvent.click(
-      page.getByRole("dialog").getByRole("button", { name: "Add environment" }),
-    );
+    await userEvent.click(page.getByRole("dialog").getByRole("button", { name: "Add machine" }));
 
     await vi.waitFor(() => expect(mocks.connectSshEnvironment).toHaveBeenCalledOnce());
     expect(mocks.connectSshEnvironment.mock.calls[0]![0]).toMatchObject({
@@ -137,9 +133,7 @@ describe("AddEnvironmentDialog", () => {
 
     await openDialogOnSsh();
     await userEvent.fill(page.getByPlaceholder("Search hosts or type devbox"), "devbox");
-    await userEvent.click(
-      page.getByRole("dialog").getByRole("button", { name: "Add environment" }),
-    );
+    await userEvent.click(page.getByRole("dialog").getByRole("button", { name: "Add machine" }));
     expect(mocks.connectSshEnvironment).toHaveBeenCalledOnce();
 
     await expectDefaultModeAfterReopen();
