@@ -19,6 +19,7 @@ const baseState: ThreadActionMenuState = {
   isRegeneratingTitle: false,
   isRunning: false,
   hasCompletedRun: true,
+  confirmsDelete: true,
   supports: {
     settlement: true,
     autoSettleOptOut: true,
@@ -45,8 +46,8 @@ describe("buildThreadActionMenuItems", () => {
       const expected = reversed
         ? [
             "unpin",
-            "unsettle",
             "unsnooze",
+            "unsettle",
             "rename",
             "regenerate-title",
             "auto-settle",
@@ -55,8 +56,8 @@ describe("buildThreadActionMenuItems", () => {
           ]
         : [
             "pin",
-            "settle",
             "snooze",
+            "settle",
             "rename",
             "regenerate-title",
             "auto-settle",
@@ -95,7 +96,6 @@ describe("buildSidebarThreadMenuItems", () => {
       canShareWithGuest: true,
       canContinueElsewhere: true,
       canMoveWorkspace: true,
-      confirmsDelete: true,
     });
     const disabled = (list: ReadonlyArray<ContextMenuItem>): string[] =>
       list.flatMap((item) => [
@@ -114,4 +114,16 @@ describe("buildSidebarThreadMenuItems", () => {
       "delete",
     ]);
   });
+});
+
+it("shows the shared actions with the same names, icons and order in both thread menus", () => {
+  const state = { ...baseState, branch: "main", canPopout: true, canFind: true };
+  const row = buildSidebarThreadMenuItems(state).filter((item) => item.id !== "popout");
+  const shared = new Set(row.map((item) => item.id));
+  const summary = (items: ReadonlyArray<ContextMenuItem>) =>
+    items.map(({ id, label, icon }) => ({ id, label, icon }));
+  expect(summary(buildThreadActionMenuItems(state).filter((item) => shared.has(item.id)))).toEqual(
+    summary(row),
+  );
+  expect(row.every((item) => item.icon)).toBe(true);
 });

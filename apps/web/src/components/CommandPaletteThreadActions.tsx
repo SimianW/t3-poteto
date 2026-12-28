@@ -26,6 +26,7 @@ import {
   Trash2Icon,
 } from "lucide-react";
 
+import { msg, useMessages } from "gt-react";
 import { useThreadActionMenu } from "../hooks/useThreadActionMenu";
 import {
   ADDON_ICON_CLASS,
@@ -70,12 +71,25 @@ const SEARCH_TERMS: Partial<Record<ThreadActionMenuId, ReadonlyArray<string>>> =
   popout: ["popout", "pop out", "detach", "window", "new window", "main window"],
 };
 
+/** The menu's short names say what they act on only beside the thread, so the palette spells it out. */
+const TITLES: Partial<Record<ThreadActionMenuId, string>> = {
+  pin: msg("Pin thread"),
+  unpin: msg("Unpin thread"),
+  settle: msg("Settle thread"),
+  unsettle: msg("Un-settle thread"),
+  snooze: msg("Snooze thread"),
+  unsnooze: msg("Wake thread"),
+  archive: msg("Archive thread"),
+  delete: msg("Delete thread"),
+};
+
 /** The open thread's menu actions (settle, pin, snooze, archive...) as palette rows. */
 export function useCommandPaletteThreadActions(input: {
   readonly threadRef: ScopedThreadRef | null;
   readonly projectCwd: string | null;
 }): Array<CommandPaletteActionItem | CommandPaletteSubmenuItem> {
   const { readMenu } = useThreadActionMenu({ ...input, canShareWithGuest: false });
+  const m = useMessages();
   const menu = readMenu();
   if (!menu) return [];
 
@@ -84,10 +98,12 @@ export function useCommandPaletteThreadActions(input: {
   ): CommandPaletteActionItem | CommandPaletteSubmenuItem | null => {
     if (SKIPPED.has(item.id)) return null;
     const Icon = item.icon ? ICONS[item.icon] : undefined;
+    const longTitle = TITLES[item.id];
+    const title = longTitle ? m(longTitle) : item.label;
     const shared = {
       value: `thread-action:${item.id}`,
       searchTerms: [...(SEARCH_TERMS[item.id] ?? [])],
-      title: item.label,
+      title,
       icon: Icon ? <Icon className={ITEM_ICON_CLASS} /> : null,
       ...(item.detail ? { description: item.detail } : {}),
       ...(item.disabled ? { disabled: true } : {}),
@@ -102,7 +118,7 @@ export function useCommandPaletteThreadActions(input: {
         ...shared,
         kind: "submenu",
         addonIcon: Icon ? <Icon className={ADDON_ICON_CLASS} /> : null,
-        groups: [{ value: shared.value, label: item.label, items: children }],
+        groups: [{ value: shared.value, label: title, items: children }],
       };
     }
     const shortcutCommand = THREAD_ACTION_SHORTCUTS[item.id];
