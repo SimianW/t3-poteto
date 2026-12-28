@@ -447,7 +447,8 @@ export function QueuedRunsControl({
                 composerFileLinksToPlainText(
                   replaceComposerContextReferences(item.text, (reference) => reference.label),
                 ),
-              );
+                // Kept by pre-wrap, a space at a line's end would widen the bubble on that side.
+              ).replace(/[ \t]+(?=\r?\n)/g, "");
           const lastCollapsedRow = collapsible && !showAll && position === visibleItems.length - 1;
           const isEditing = item.runId !== null && item.runId === props.editingRunId;
           // The server decides on the agent's text, and a goal command can stop the turn.
