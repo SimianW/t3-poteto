@@ -6,12 +6,14 @@ import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-route
 
 import { useAtomValue } from "@effect/atom-react";
 import { useEnvironmentIdentificationMode } from "../../hooks/useSettings";
+import { useGitHubActivityEnabled } from "../../githubActivityPreferences";
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
 import { isHomeDraftOpen } from "../../homeDraft";
 import { hasMcpFailuresAtom } from "../../state/presentation";
 import { useWrappedUnopened } from "../../state/wrappedNotice";
 import { cn } from "../../lib/utils";
 import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
+import { GitHubIcon } from "../Icons";
 import { T3Wordmark } from "../T3Wordmark";
 import {
   resolveEnvironmentIdentificationPillLabel,
@@ -33,7 +35,6 @@ import { readIssueListPreferences } from "../issue/issueListPreferences";
 import { IssueGlyph } from "../issue/issuePresentation";
 import { isSidebarUtilityPage, useNavigateToMainApp } from "./mainAppLocation";
 import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
-import { SidebarGitHubActivity } from "./SidebarGitHubActivity";
 import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
 import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
 import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUpdatePill";
@@ -193,6 +194,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
   const [hiddenEntries] = useHiddenNavigationEntries();
+  const [gitHubActivityEnabled] = useGitHubActivityEnabled();
   const closeMobileSidebar = () => {
     if (isMobile) {
       setOpenMobile(false);
@@ -224,6 +226,11 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const handleWrappedClick = () => {
     closeMobileSidebar();
     void navigate({ to: "/wrapped" });
+  };
+
+  const handleGitHubClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/github" });
   };
 
   const handleBackClick = (event: MouseEvent) => {
@@ -296,9 +303,15 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
             label={gt`Wrapped 2026`}
             onClick={handleWrappedClick}
           />
+          {gitHubActivityEnabled ? (
+            <SidebarUtilityItem
+              icon={<GitHubIcon />}
+              label={gt`GitHub activity`}
+              onClick={handleGitHubClick}
+            />
+          ) : null}
         </>
       )}
-      <SidebarGitHubActivity shown={!isOnUtilityPage} />
       <SidebarThreadUndoNotice />
       <SidebarHostPressureWarning />
       <SidebarUpdatePill />

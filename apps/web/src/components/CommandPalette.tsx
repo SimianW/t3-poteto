@@ -301,6 +301,7 @@ import { useComposerHandleContext } from "../composerHandleContext";
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 import { projectHasReadyProvider } from "@t3tools/client-runtime/state/new-thread-project";
 import { buildSidebarProjectPickerEntries } from "../sidebarProjectGrouping";
+import { GitHubIcon } from "~/components/Icons";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { readPullRequestListPreferences } from "~/components/pullRequest/pullRequestListPreferences";
 import { readIssueListPreferences } from "~/components/issue/issueListPreferences";
@@ -2055,6 +2056,17 @@ function OpenCommandPaletteDialog(props: {
     shortcutCommand: "usage.open",
     run: async () => {
       await navigate({ to: "/usage" });
+    },
+  });
+
+  actionItems.push({
+    kind: "action",
+    value: "action:github",
+    searchTerms: ["github", "contributions", "commits", "activity", "calendar", "stats", "streak"],
+    title: gt`Open GitHub activity`,
+    icon: <GitHubIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/github" });
     },
   });
 

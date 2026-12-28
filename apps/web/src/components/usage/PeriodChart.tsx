@@ -368,6 +368,7 @@ export function PeriodChart({
   view: preferredView = "daily",
   header,
   highlighted = null,
+  tall = false,
   minStep,
   format,
   formatTicks,
@@ -384,6 +385,8 @@ export function PeriodChart({
   readonly header?: ReactNode;
   /** Dims every other series. */
   readonly highlighted?: string | null;
+  /** Grows as far as the list beside it, however long that is. */
+  readonly tall?: boolean;
   /** Labels are no finer than this, so smaller steps would repeat one. */
   readonly minStep: number;
   readonly format: (value: number) => string;
@@ -439,7 +442,7 @@ export function PeriodChart({
     <div className="@container/usage-chart flex h-full flex-col gap-1">
       {header && stacked.length > 1 ? header : null}
       {/* Grows with a longer list beside it, so both end on one line. */}
-      <div className="flex max-h-96 min-h-64 flex-1 gap-2">
+      <div className={cn("flex min-h-64 flex-1 gap-2", !tall && "max-h-96")}>
         <div aria-hidden className="flex w-12 shrink-0 flex-col gap-4">
           <div className="relative flex-1">
             {waiting

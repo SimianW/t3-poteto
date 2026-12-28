@@ -48,13 +48,13 @@ are the same in T3 Code are copied from the app, so downloads stay small.
   So does `~/.local/bin/t3-frontend update`.
 - **A download that fails or doesn't check out** changes nothing. The next check tries again.
 
-| Symptom                                | Fix                                                                                               |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Still the standard frontend            | Run `~/.local/bin/t3-frontend update` to see why. Often the build for this version isn't out yet. |
-| ⇧⌘F says the service isn't running     | Run the install command again.                                                                    |
-| Blank or broken window                 | **View → Restore Bundled Frontend** always works, even when the page is stuck.                    |
-| The calendar in the sidebar is missing | It needs the GitHub CLI: `brew install gh && gh auth login`.                                      |
-| Anything else                          | See `~/Library/Logs/t3code-custom-frontend-service.log`.                                          |
+| Symptom                            | Fix                                                                                               |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Still the standard frontend        | Run `~/.local/bin/t3-frontend update` to see why. Often the build for this version isn't out yet. |
+| ⇧⌘F says the service isn't running | Run the install command again.                                                                    |
+| Blank or broken window             | **View → Restore Bundled Frontend** always works, even when the page is stuck.                    |
+| The GitHub page is empty           | It needs the GitHub CLI: `brew install gh && gh auth login`.                                      |
+| Anything else                      | See `~/Library/Logs/t3code-custom-frontend-service.log`.                                          |
 
 To remove it, choose **View → Restore Bundled Frontend** in the app, then run
 `~/.local/bin/t3-frontend uninstall`.
@@ -92,12 +92,12 @@ defaults read "/Applications/T3 Code (Nightly).app/Contents/Info" CFBundleShortV
 The script checks all of these and prints the fix for anything missing. Install up front what
 you can see is missing:
 
-| Tool                                            | Check                             | Install                                                                            |
-| ----------------------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------- |
-| Xcode Command Line Tools                        | `xcode-select -p`                 | `xcode-select --install` (opens a dialog for the person)                           |
-| nvm, at `~/.nvm`                                | `test -s ~/.nvm/nvm.sh`           | `curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh \| bash` |
-| Vite+ (`vp`)                                    | `test -f ~/.config/vite-plus/env` | `curl -fsSL https://vite.plus \| bash`                                             |
-| GitHub CLI (optional, for the sidebar calendar) | `gh auth status`                  | `brew install gh && gh auth login` (interactive: the person does this)             |
+| Tool                                       | Check                             | Install                                                                            |
+| ------------------------------------------ | --------------------------------- | ---------------------------------------------------------------------------------- |
+| Xcode Command Line Tools                   | `xcode-select -p`                 | `xcode-select --install` (opens a dialog for the person)                           |
+| nvm, at `~/.nvm`                           | `test -s ~/.nvm/nvm.sh`           | `curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh \| bash` |
+| Vite+ (`vp`)                               | `test -f ~/.config/vite-plus/env` | `curl -fsSL https://vite.plus \| bash`                                             |
+| GitHub CLI (optional, for the GitHub page) | `gh auth status`                  | `brew install gh && gh auth login` (interactive: the person does this)             |
 
 The script installs the Node version the repo asks for through nvm.
 
@@ -153,7 +153,7 @@ grep -o '"customFrontend":{[^}]*}' ~/.t3/userdata/desktop-settings.json   # read
 ```
 
 Then ask the person to confirm they see the custom UI. The quickest sign is the GitHub
-button at the bottom of the sidebar, which opens a contribution calendar (if `gh` is signed in), and
+button at the bottom of the sidebar, which opens a page of contributions (filled if `gh` is signed in), and
 a count on the sidebar toggle when threads finish while the sidebar is collapsed.
 
 ### Day-to-day
@@ -182,7 +182,7 @@ a count on the sidebar toggle when threads finish while the sidebar is collapsed
 | `Update deferred until the fork is clean`                  | Commit or stash changes in the checkout.                                                                                                                     |
 | Notification "Frontend conflict with v…"                   | Open the review thread it started in T3 Code. The previous build keeps working meanwhile.                                                                    |
 | Blank or broken window                                     | **View → Restore Bundled Frontend** always works, even when the page is stuck.                                                                               |
-| Calendar is empty                                          | `gh auth login`. To show another account, put `T3CODE_GITHUB_LOGIN=<login>` in the checkout's `.env` and rerun `scripts/custom-frontend/install.sh`.         |
+| The GitHub page is empty                                   | `gh auth login`. To show another account, put `T3CODE_GITHUB_LOGIN=<login>` in the checkout's `.env` and rerun `scripts/custom-frontend/install.sh`.         |
 
 ### Uninstall
 

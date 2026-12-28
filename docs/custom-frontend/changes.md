@@ -9,7 +9,7 @@ nobody sees. Don't reword a line once it is published: it would show up as new a
 - Bold Chinese is clearly bold
 - Commands the agent ran show in the code font
 - Both thread menus use the same names and order
-- The GitHub calendar opens from an icon, so more chats fit
+- See your GitHub activity by repository, on a page of its own
 - The Poteto mark draws itself in when the mode turns on
 - Stronger text in the command menu and the selected chat
 - Clicked Poteto off by mistake? Click again to keep it on

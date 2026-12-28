@@ -24,7 +24,14 @@ export function UsageSkeleton() {
   );
 }
 
-export function SummarySkeleton({ items }: { readonly items: number }) {
+export function SummarySkeleton({
+  items,
+  tall = false,
+}: {
+  readonly items: number;
+  /** As in `PeriodChart`. */
+  readonly tall?: boolean;
+}) {
   return (
     <section className={cn(USAGE_GRID, "gap-y-8")}>
       <div className="flex flex-col gap-4">
@@ -47,8 +54,10 @@ export function SummarySkeleton({ items }: { readonly items: number }) {
           ))}
         </div>
       </div>
-      <div className="ms-14 h-57 min-w-0 @4xl/usage-page:ms-0">
-        <Skeleton className="h-52" />
+      <div
+        className={cn("ms-14 h-57 min-w-0 @4xl/usage-page:ms-0", tall && "@4xl/usage-page:h-auto")}
+      >
+        <Skeleton className={cn("h-52", tall && "@4xl/usage-page:h-[calc(100%-1.25rem)]")} />
       </div>
     </section>
   );

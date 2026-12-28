@@ -29,10 +29,10 @@ export function useGitHubActivityPalette() {
 }
 
 const themeLevel = (percent: number) =>
-  `color-mix(in oklab, var(--primary) ${percent}%, transparent)`;
+  `color-mix(in oklab, var(--control-on) ${percent}%, transparent)`;
 
 /**
- * Cell colors for levels 0-4. "theme" follows the app's primary color; "green" is GitHub's
+ * Cell colors for levels 0-4. "theme" follows the color of a switch that is on; "green" is GitHub's
  * own scale, with its separate dark-mode ramp picked by the page's color-scheme.
  */
 export const GITHUB_ACTIVITY_LEVELS: Record<GitHubActivityPalette, ReadonlyArray<string>> = {
@@ -41,7 +41,7 @@ export const GITHUB_ACTIVITY_LEVELS: Record<GitHubActivityPalette, ReadonlyArray
     themeLevel(30),
     themeLevel(55),
     themeLevel(80),
-    "var(--primary)",
+    "var(--control-on)",
   ],
   green: [
     "color-mix(in oklab, var(--sidebar-foreground) 8%, transparent)",

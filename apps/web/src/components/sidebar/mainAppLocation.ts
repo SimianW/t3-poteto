@@ -10,12 +10,12 @@ export function isSettingsPage(pathname: string) {
   return pathname === "/settings" || pathname.startsWith("/settings/");
 }
 
-/** Full pages reached from the sidebar. Usage and Settings are too, laid out like Pull requests. */
+/** Full pages reached from the sidebar, all laid out like Pull requests. */
 export function isSidebarUtilityPage(pathname: string) {
   return (
     pathname.startsWith("/projects/") ||
     isSettingsPage(pathname) ||
-    /^\/(pull-requests|issues|workflows|usage|wrapped)\/?$/.test(pathname)
+    /^\/(pull-requests|issues|workflows|usage|github|wrapped)\/?$/.test(pathname)
   );
 }
 

@@ -29,7 +29,7 @@ export const RESUME_FILE = NodePath.join(STATE_DIR, "resume-custom");
 const STANDARD_VERSION_FILE = NodePath.join(STATE_DIR, "standard-version");
 const DEFAULT_APP = "/Applications/T3 Code (Nightly).app";
 const BUNDLED_CLIENT = "apps/server/dist/client";
-/** Matches the port in apps/web/src/components/sidebar/SidebarGitHubActivity.tsx. */
+/** Matches the port in apps/web/src/components/github/gitHubActivityStore.ts. */
 export const SERVICE_PORT = Number(process.env.T3CODE_CUSTOM_FRONTEND_PORT ?? 5734);
 
 const buildDir = (mode: FrontendMode) => NodePath.join(BUILDS_DIR, mode);
