@@ -72,7 +72,8 @@ export function SidebarThreadUndoNotice() {
 
   return (
     <SidebarMenuItem
-      className="@container flex min-w-0 flex-1"
+      // With no warning or update beside it, the icons give up room for its undo icon.
+      className="@container flex min-w-0 flex-1 last:min-w-6"
       aria-hidden={!summary}
       inert={!summary}
     >

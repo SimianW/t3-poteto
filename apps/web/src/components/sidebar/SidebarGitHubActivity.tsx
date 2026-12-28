@@ -1,14 +1,19 @@
-import { useGT } from "gt-react";
-import { memo, useEffect, useState } from "react";
+import { part, plural, T, useGT } from "gt-react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   GITHUB_ACTIVITY_LEVELS,
   useGitHubActivityEnabled,
   useGitHubActivityPalette,
 } from "../../githubActivityPreferences";
-import { readLocalApi } from "../../localApi";
-import { observeResize } from "../../lib/observeResize";
+import { useNowMinute } from "../../hooks/useNowMinute";
+import { useFormattingLocale } from "../../i18n/I18nProvider";
 import { cn } from "../../lib/utils";
+import { readLocalApi } from "../../localApi";
+import { InlineButton } from "../ui/button";
+import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { SidebarMenuButton, SidebarMenuItem } from "../ui/sidebar";
 
 /**
  * Built frontends ask the local service in scripts/custom-frontend/service.ts first, then fall
@@ -31,9 +36,7 @@ async function fetchContributions(): Promise<Contributions | null> {
   return null;
 }
 const REFRESH_MS = 30 * 60_000;
-const CELL_PX = 10;
-const GAP_PX = 3;
-const MIN_WEEKS = 8;
+const WEEKS = 22;
 
 interface ContributionDay {
   readonly date: string;
@@ -43,7 +46,7 @@ interface ContributionDay {
 
 interface Contributions {
   readonly login: string;
-  readonly total: number;
+  readonly fetchedAt: string;
   readonly days: ReadonlyArray<ContributionDay>;
 }
 
@@ -76,23 +79,6 @@ function useContributions(): Contributions | null {
   return data;
 }
 
-/** Fits as many week columns as the sidebar's width allows, re-measured as it resizes. */
-function useWeekCapacity() {
-  const [weeks, setWeeks] = useState(18);
-  const ref = (element: HTMLDivElement | null) => {
-    if (!element) return;
-    return observeResize(element, (entries) => {
-      const width = entries.at(-1)?.contentRect.width ?? 0;
-      if (width > 0) {
-        setWeeks(
-          Math.min(53, Math.max(MIN_WEEKS, Math.floor((width + GAP_PX) / (CELL_PX + GAP_PX)))),
-        );
-      }
-    });
-  };
-  return { ref, weeks };
-}
-
 /** Parses GitHub's calendar date as a local date, so the weekday matches the grid row. */
 function parseDay(date: string) {
   const [year, month, day] = date.split("-").map(Number);
@@ -107,100 +93,174 @@ function GitHubMark(props: { readonly className?: string }) {
   );
 }
 
-/** A compact contribution graph for the configured `gh` account, sized to the sidebar. */
-export const SidebarGitHubActivity = memo(function SidebarGitHubActivity() {
+/**
+ * Opens the contribution calendar of the configured `gh` account. It keeps its data, but shows
+ * nothing, on pages that have their own footer.
+ */
+export function SidebarGitHubActivity({ shown }: { readonly shown: boolean }) {
   const [enabled] = useGitHubActivityEnabled();
-  // Unmounting the graph also stops its polling.
-  return enabled ? <GitHubActivityGraph /> : null;
-});
+  // Unmounting the button also stops its polling.
+  return enabled ? <GitHubActivityButton shown={shown} /> : null;
+}
 
-function GitHubActivityGraph() {
+function GitHubActivityButton({ shown }: { readonly shown: boolean }) {
   const gt = useGT();
   const data = useContributions();
-  const [palette] = useGitHubActivityPalette();
-  const { ref, weeks } = useWeekCapacity();
-  const [hovered, setHovered] = useState<ContributionDay | null>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
+  if (data === null || !shown) return null;
+  const label = gt`GitHub activity`;
+  return (
+    <SidebarMenuItem className="min-w-0 *:max-w-full">
+      <Popover>
+        <SharedTooltipTrigger
+          render={
+            <PopoverTrigger
+              render={<SidebarMenuButton size="icon" type="button" aria-label={label} />}
+            />
+          }
+          label={label}
+        >
+          <GitHubMark />
+        </SharedTooltipTrigger>
+        <PopoverPopup
+          ref={popupRef}
+          // Not the calendar, whose focused day replaces the header.
+          initialFocus={popupRef}
+          aria-label={label}
+          side="top"
+          align="start"
+          padding="compact"
+          width="md"
+        >
+          <ContributionCalendar data={data} />
+        </PopoverPopup>
+      </Popover>
+    </SidebarMenuItem>
+  );
+}
 
-  const days = data?.days ?? [];
-  const firstWeekday = days.length > 0 ? parseDay(days[0]!.date).getDay() : 0;
-  const totalColumns = Math.ceil((days.length + firstWeekday) / 7);
-  const startColumn = Math.max(0, totalColumns - weeks);
-  const visible = days.flatMap((day, index) => {
-    const slot = index + firstWeekday;
-    const column = Math.floor(slot / 7) - startColumn;
-    return column < 0 ? [] : [{ day, column, row: slot % 7 }];
-  });
-  const today = days.at(-1)?.date;
+const DAY_STEPS: Readonly<Record<string, number>> = {
+  ArrowUp: -1,
+  ArrowDown: 1,
+  ArrowLeft: -7,
+  ArrowRight: 7,
+};
+
+function ContributionCalendar({ data }: { readonly data: Contributions }) {
+  const gt = useGT();
+  const locale = useFormattingLocale();
+  const [palette] = useGitHubActivityPalette();
+  const [active, setActive] = useState<ContributionDay | null>(null);
+  const today = new Date(`${useNowMinute()}:00Z`).toDateString();
   const levels = GITHUB_ACTIVITY_LEVELS[palette];
 
+  // GitHub's weeks start on Sunday; the first one can be cut short.
+  const firstWeekday = data.days.length > 0 ? parseDay(data.days[0]!.date).getDay() : 0;
+  const allWeeks = Math.ceil((data.days.length + firstWeekday) / 7);
+  const weeks = Math.min(WEEKS, allWeeks);
+  const days = data.days.slice(Math.max(0, (allWeeks - weeks) * 7 - firstWeekday));
+  const firstRow = days.length > 0 ? parseDay(days[0]!.date).getDay() : 0;
+  const tabStop = active ?? days.at(-1);
+
+  const total = days.reduce((sum, day) => sum + day.count, 0).toLocaleString(locale);
+  const dayLabel = (day: ContributionDay) =>
+    parseDay(day.date).toLocaleDateString(locale, {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    });
+  const contributions = ({ count }: ContributionDay) =>
+    gt`${plural(
+      { count },
+      {
+        one: part`${{ count }} contribution`,
+        other: part`${{ count }} contributions`,
+      },
+    )}`;
+  const updated = new Date(data.fetchedAt);
+
   const openProfile = () => {
-    if (!data) return;
     void readLocalApi()
       ?.shell.openExternal(`https://github.com/${data.login}`)
       .catch(() => undefined);
   };
 
-  // One line whose two ends swap content on hover, so nothing shifts under the pointer.
-  const label = hovered
-    ? parseDay(hovered.date).toLocaleDateString(undefined, {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-      })
-    : data?.login;
-  const value = (hovered ? hovered.count : (data?.total ?? 0)).toLocaleString();
-
   return (
-    <div
-      ref={ref}
-      className={cn(
-        "mx-(--sidebar-row-content-inset) flex flex-col gap-2 transition-opacity duration-300 motion-reduce:transition-none group-data-[collapsible=icon]:hidden",
-        data ? "opacity-100" : "pointer-events-none h-0 overflow-hidden opacity-0",
-      )}
-    >
-      {data ? (
-        <>
-          <button
-            type="button"
-            onClick={openProfile}
-            aria-label={gt`Open ${{ login: data.login }} on GitHub`}
-            className="group/gh flex h-4 min-w-0 items-center gap-1.5 rounded-xs text-xs leading-none text-sidebar-muted-foreground outline-none hover:text-sidebar-foreground focus-visible:text-sidebar-foreground"
-          >
-            <GitHubMark className="size-3 shrink-0" />
-            <span className="min-w-0 truncate">{label}</span>
-            <span className="ml-auto shrink-0 text-sidebar-foreground tabular-nums">{value}</span>
-          </button>
-          <div
-            role="img"
-            aria-label={gt`${{ total: data.total }} GitHub contributions in the last year`}
-            className="grid"
-            style={{
-              gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))`,
-              gridTemplateRows: "repeat(7, auto)",
-              gap: GAP_PX,
-            }}
-            onMouseLeave={() => setHovered(null)}
-          >
-            {visible.map(({ day, column, row }) => (
-              <span
-                key={day.date}
-                onMouseEnter={() => setHovered(day)}
-                className={cn(
-                  "aspect-square rounded-xs transition-[background-color,box-shadow] duration-150 motion-reduce:transition-none",
-                  hovered?.date === day.date
-                    ? "ring-1 ring-sidebar-foreground/70"
-                    : day.date === today && "ring-1 ring-sidebar-foreground/30",
-                )}
-                style={{
-                  gridColumn: column + 1,
-                  gridRow: row + 1,
-                  backgroundColor: levels[day.level] ?? levels[0],
-                }}
-              />
-            ))}
+    <div className="flex flex-col gap-2 text-xs">
+      {/* One line whose two ends swap for the day in focus, so nothing shifts under the pointer. */}
+      <div className="flex h-4 items-center gap-1.5 text-muted-foreground">
+        <GitHubMark className="size-3 shrink-0" />
+        <span className="min-w-0 truncate">{active ? dayLabel(active) : data.login}</span>
+        <span className="ms-auto shrink-0 text-popover-foreground tabular-nums">
+          {active
+            ? contributions(active)
+            : gt`${{ total }} in ${plural(
+                { count: weeks },
+                {
+                  one: part`${{ count: weeks }} week`,
+                  other: part`${{ count: weeks }} weeks`,
+                },
+              )}`}
+        </span>
+      </div>
+      <div
+        role="grid"
+        aria-label={gt`GitHub contributions by day`}
+        className="grid grid-flow-col grid-rows-7 gap-0.75"
+        style={{ gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))` }}
+        onPointerLeave={(event) => {
+          // A lifted finger leaves too, but its day stays in the header.
+          if (event.pointerType !== "touch") setActive(null);
+        }}
+        onBlur={() => setActive(null)}
+        onKeyDown={(event) => {
+          const step = DAY_STEPS[event.key];
+          if (step === undefined) return;
+          event.preventDefault();
+          const cells = event.currentTarget.querySelectorAll<HTMLElement>("[role=gridcell]");
+          cells[days.findIndex((day) => day === tabStop) + step]?.focus();
+        }}
+      >
+        {Array.from({ length: weeks }, (_, week) => (
+          <div key={week} role="row" className="contents">
+            {days
+              .slice(Math.max(0, week * 7 - firstRow), (week + 1) * 7 - firstRow)
+              .map((day, index) => (
+                <span
+                  key={day.date}
+                  role="gridcell"
+                  tabIndex={day === tabStop ? 0 : -1}
+                  aria-label={`${dayLabel(day)}, ${contributions(day)}`}
+                  onPointerEnter={() => setActive(day)}
+                  onFocus={() => setActive(day)}
+                  className={cn(
+                    "aspect-square rounded-xs outline-none",
+                    day === active
+                      ? "ring-1 ring-popover-foreground/70"
+                      : parseDay(day.date).toDateString() === today &&
+                          "ring-1 ring-popover-foreground/30",
+                  )}
+                  style={{
+                    gridRow: week === 0 && index === 0 ? firstRow + 1 : undefined,
+                    backgroundColor: levels[day.level] ?? levels[0],
+                  }}
+                />
+              ))}
           </div>
-        </>
-      ) : null}
+        ))}
+      </div>
+      <div className="flex items-center justify-between gap-2 text-muted-foreground">
+        <span>
+          {updated.toDateString() === today
+            ? null
+            : gt`Updated ${{
+                date: updated.toLocaleDateString(locale, { month: "short", day: "numeric" }),
+              }}`}
+        </span>
+        <InlineButton tone="muted" onClick={openProfile}>
+          <T>Open on GitHub</T>
+        </InlineButton>
+      </div>
     </div>
   );
 }

@@ -298,6 +298,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
           />
         </>
       )}
+      <SidebarGitHubActivity shown={!isOnUtilityPage} />
       <SidebarThreadUndoNotice />
       <SidebarHostPressureWarning />
       <SidebarUpdatePill />
@@ -317,8 +318,6 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter({
         <SidebarProviderUpdatePill />
         <SidebarUpdateArchitectureWarning />
       </div>
-      {/* Outside the drag region, so the calendar keeps its hover and clicks. */}
-      <SidebarGitHubActivity />
       <div className={cn(isElectron && "drag-region")}>
         <SidebarUtilityMenu />
       </div>

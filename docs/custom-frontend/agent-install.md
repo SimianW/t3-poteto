@@ -153,8 +153,8 @@ grep -o '"customFrontend":{[^}]*}' ~/.t3/userdata/desktop-settings.json   # read
 ```
 
 Then ask the person to confirm they see the custom UI. The quickest sign is the GitHub
-contribution calendar at the bottom of the sidebar (if `gh` is signed in), and a count on the
-sidebar toggle when threads finish while the sidebar is collapsed.
+button at the bottom of the sidebar, which opens a contribution calendar (if `gh` is signed in), and
+a count on the sidebar toggle when threads finish while the sidebar is collapsed.
 
 ### Day-to-day
 

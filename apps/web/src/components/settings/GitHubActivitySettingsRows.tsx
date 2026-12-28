@@ -37,7 +37,7 @@ export function GitHubActivitySettingsRows() {
     <>
       <SettingsRow
         {...searchableSetting("github-activity")}
-        description={gt`Your contribution graph, at the bottom of the sidebar.`}
+        description={gt`A button at the bottom of the sidebar opens your contribution graph.`}
         resetAction={
           enabled !== DEFAULT_GITHUB_ACTIVITY_ENABLED ? (
             <SettingResetButton
