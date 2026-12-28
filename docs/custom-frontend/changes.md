@@ -4,6 +4,7 @@ The newest change first, one line each. These lines appear in the sidebar's upda
 who installed Better T3, so write what a person will notice, in a few plain words. Leave out changes
 nobody sees. Don't reword a line once it is published: it would show up as new again.
 
+- Permission modes show their names and what they allow
 - A finished turn says when a command in it failed
 - The highlight slides between tabs
 - Copy buttons draw their check mark
