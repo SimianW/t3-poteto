@@ -3,6 +3,7 @@ import { useLocale, useMessages, type Msg } from "gt-react";
 import type { ReactNode } from "react";
 import { UsageMeter } from "../chat/UsageMeter";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { USAGE_GRID } from "./usageLayout";
 
 export interface ShareSegment {
   readonly label: string | Msg;
@@ -100,6 +101,31 @@ export function UsageShareBar({
       </div>
       <UsageShareTrack segments={segments} format={format} />
       <UsageShareLegend label={label} segments={segments} format={format} />
+    </div>
+  );
+}
+
+/** What a total is made of, as one row on the page's grid. */
+export function UsageShareRow({
+  label,
+  detail,
+  segments,
+  format,
+}: ShareProps & {
+  readonly label: string;
+  readonly detail?: ReactNode;
+}) {
+  if (!segments.some((segment) => segment.value > 0)) return null;
+  return (
+    <div className={USAGE_GRID}>
+      <div className="flex min-w-0 flex-col gap-1">
+        <h2 className="text-sm font-medium text-foreground">{label}</h2>
+        {detail ? <p className="text-xs text-muted-foreground tabular-nums">{detail}</p> : null}
+      </div>
+      <div className="flex min-w-0 flex-col gap-2.5 @4xl/usage-page:pt-1.5">
+        <UsageShareTrack segments={segments} format={format} />
+        <UsageShareLegend label={label} segments={segments} format={format} />
+      </div>
     </div>
   );
 }

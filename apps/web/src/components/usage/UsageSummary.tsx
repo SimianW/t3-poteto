@@ -2,9 +2,8 @@ import type { UsageProviderKind, UsageSummaryInput } from "@t3tools/contracts/us
 import { formatCount, formatPercent, formatTokens, formatUsd } from "@t3tools/shared/usageFormat";
 import { formatCacheSavings } from "@t3tools/shared/usageFormatCopy";
 import type { MergedUsage } from "@t3tools/shared/usageMerge";
-import { InfoIcon, PinIcon } from "lucide-react";
+import { InfoIcon } from "lucide-react";
 import { T, useGT, useLocale, useMessages, Var, plural, part } from "gt-react";
-import { useState } from "react";
 
 import { cn } from "~/lib/utils";
 import { ChatGptUsageButton } from "../settings/ChatGptUsageButton";
@@ -14,6 +13,7 @@ import { figureClass, USAGE_GRID } from "./usageLayout";
 import { UsageProviderChart, type UsageChartMetric } from "./UsageProviderChart";
 import type { UsageChartView } from "./usagePagePreferences";
 import { UsageProviderMark } from "./UsageProviderMark";
+import { UsageRanking, useRankingHighlight } from "./UsageRanking";
 import { LOGO_IS_CHART_KEY, PROVIDER_PRESENTATION, rankProvidersByMetric } from "./usageProviders";
 
 /** The total and each provider beside the chart they key. */
@@ -53,12 +53,7 @@ export function UsageSummary({
   const gt = useGT();
   const m = useMessages();
   const locale = useLocale();
-  const [pointed, setPointed] = useState<UsageProviderKind | null>(null);
-
-  const front = pinned && activeProviders.includes(pinned) ? pinned : pointed;
-  // One provider has nothing to stand out from.
-  const highlighted =
-    front !== null && activeProviders.length > 1 && activeProviders.includes(front) ? front : null;
+  const { highlighted, setPointed } = useRankingHighlight(activeProviders, pinned);
   const rankedProviders = rankProvidersByMetric(activeProviders, merged.providers, metric);
   const unpricedShare = formatPercent(merged.costQuality.unpricedShare, undefined, locale);
   const sessionsLabel = (count: number) => {
@@ -133,84 +128,36 @@ export function UsageSummary({
           </div>
         ) : null}
 
-        {/* The last row ends on the plot's baseline. */}
-        <ul
-          className={cn(
-            "-mx-2 flex flex-col @4xl/usage-page:mb-2",
-            rankedProviders.length > 1 && "@4xl/usage-page:mt-auto",
-          )}
-        >
-          {rankedProviders.map((provider) => {
+        <UsageRanking
+          items={rankedProviders.map((provider) => {
             const totals = merged.providers.find((entry) => entry.provider === provider);
-            const share = metric === "cost" ? (totals?.costShare ?? 0) : (totals?.tokenShare ?? 0);
-            const providerLoading = loadingProviders.has(provider);
-            const awaitingData = providerLoading && !providersWithData.has(provider);
-            const detailClass = cn(
-              "text-xs text-muted-foreground tabular-nums",
-              figureClass(providerLoading),
-              awaitingData && "invisible",
-            );
-            return (
-              <li key={provider}>
-                <button
-                  type="button"
-                  aria-pressed={pinned === provider}
-                  disabled={activeProviders.length < 2}
-                  onClick={() => {
-                    setPointed(null);
-                    setPinned(pinned === provider ? null : provider);
-                  }}
-                  onPointerEnter={(event) => {
-                    if (pinned === null && event.pointerType === "mouse") setPointed(provider);
-                  }}
-                  onPointerLeave={() => setPointed(null)}
-                  onFocus={(event) => {
-                    if (pinned === null && event.currentTarget.matches(":focus-visible"))
-                      setPointed(provider);
-                  }}
-                  onBlur={() => setPointed(null)}
-                  className={cn(
-                    "grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 rounded-md px-2 py-3 text-start enabled:cursor-pointer transition-[opacity,background-color] enabled:hover:bg-muted/50 aria-pressed:bg-accent aria-pressed:ring-1 aria-pressed:ring-inset aria-pressed:ring-border outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                    highlighted !== null && highlighted !== provider && "opacity-50",
-                  )}
-                >
-                  <UsageProviderMark provider={provider} className="size-4" />
-                  <span className="flex min-w-0 items-center gap-2 pe-2 text-sm text-foreground">
-                    <span className="truncate">{PROVIDER_PRESENTATION[provider].label}</span>
-                    {pinned === provider ? (
-                      <PinIcon aria-hidden className="size-3 shrink-0" />
-                    ) : null}
-                    {LOGO_IS_CHART_KEY.has(provider) ? null : (
-                      <span
-                        aria-hidden
-                        className="size-2 shrink-0 rounded-xs"
-                        style={{ backgroundColor: PROVIDER_PRESENTATION[provider].color }}
-                      />
-                    )}
-                  </span>
-                  <span
-                    className={cn(
-                      "text-end text-sm font-medium text-foreground tabular-nums",
-                      figureClass(providerLoading),
-                    )}
-                  >
-                    {awaitingData
-                      ? "-"
-                      : metric === "cost"
-                        ? formatUsd(totals?.costUsd ?? 0, locale)
-                        : formatTokens(totals?.totalTokens ?? 0, locale)}
-                  </span>
-                  <span className={cn("col-start-2", detailClass)}>
-                    {sessionsLabel(totals?.sessions ?? 0)}
-                  </span>
-                  <span className={cn("text-end", detailClass)}>
-                    {formatPercent(share, undefined, locale)}
-                  </span>
-                </button>
-              </li>
-            );
+            const loading = loadingProviders.has(provider);
+            return {
+              key: provider,
+              mark: <UsageProviderMark provider={provider} className="size-4" />,
+              label: PROVIDER_PRESENTATION[provider].label,
+              swatch: LOGO_IS_CHART_KEY.has(provider)
+                ? undefined
+                : PROVIDER_PRESENTATION[provider].color,
+              figure:
+                metric === "cost"
+                  ? formatUsd(totals?.costUsd ?? 0, locale)
+                  : formatTokens(totals?.totalTokens ?? 0, locale),
+              detail: sessionsLabel(totals?.sessions ?? 0),
+              share: formatPercent(
+                (metric === "cost" ? totals?.costShare : totals?.tokenShare) ?? 0,
+                undefined,
+                locale,
+              ),
+              loading,
+              awaitingData: loading && !providersWithData.has(provider),
+            };
           })}
-        </ul>
+          pinned={pinned}
+          setPinned={setPinned}
+          highlighted={highlighted}
+          setPointed={setPointed}
+        />
       </div>
 
       {/* Moved into the gap so the plot, not its axis labels, starts on the shared line. */}

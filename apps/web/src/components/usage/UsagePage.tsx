@@ -45,7 +45,6 @@ import { primaryServerKeybindingsAtom, serverEnvironment } from "../../state/ser
 import { isCommandPaletteOpen } from "../../commandPaletteBus";
 import { isModelPickerOpen } from "../../modelPickerVisibility";
 import { shortcutLabelForCommand } from "../../keybindings";
-import { PanelLayoutControls } from "../chat/PanelLayoutControls";
 import type { EnvironmentUsageStatus } from "@t3tools/client-runtime/state/usage-selection";
 import { useUsage } from "../../state/usage";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -61,14 +60,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "../ui/menu";
-import { SidebarInset } from "../ui/sidebar";
-import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { useNavigateToMainApp } from "../sidebar/mainAppLocation";
-import { isElectron } from "~/env";
-import { workspaceAreaProps } from "~/lib/workspaceFocus";
-import { Toggle, ToggleGroup } from "../ui/toggle-group";
-import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "../WorkspaceBreadcrumb";
-import { WorkspacePageContainer } from "../WorkspacePageContainer";
 import type { UsageAccessPrompt } from "@t3tools/client-runtime/state/usage-access";
 import { UsageAccessQuestion } from "./UsageAccessDialog";
 import { LimitProviderFilter, LimitViewMenu } from "./UsageLimitControls";
@@ -77,6 +69,7 @@ import { UsagePriceOverrides } from "./UsagePriceOverrides";
 import { UsageModelDialog } from "./UsageModelDialog";
 import { makeRangeWindow, UsageDateRangePicker, type UsageDayRange } from "./UsageDateRangePicker";
 import { UsageBreakdown } from "./UsageBreakdownTable";
+import { UsagePageShell, UsageToolbar } from "./UsagePageShell";
 import { UsageProviderMark } from "./UsageProviderMark";
 import { UsageSkeleton } from "./UsageSkeleton";
 import { UsageSummary } from "./UsageSummary";
@@ -104,10 +97,6 @@ import {
   type UsageChartView,
   type UsagePagePreferences,
 } from "./usagePagePreferences";
-
-function isUsageMetric(value: string | null | undefined): value is UsageMetric {
-  return METRIC_OPTIONS.some((option) => option.value === value);
-}
 
 function isUsageWindowDays(value: number): value is UsagePagePreferences["windowDays"] {
   return WINDOW_OPTIONS.some((option) => option.days === value);
@@ -424,191 +413,133 @@ export function UsagePage() {
       <RefreshIcon size="md" refreshing={isRefreshing} />
     </Button>
   );
-  // One row like the pull requests toolbar: what to measure on the left, which slice of it on the
-  // right. Every choice that holds for the whole page stands here. Limits have one menu for
-  // how they look in the period's place, so the filters and refresh never move.
-  // On a narrow page the row splits on purpose: the metric on top, the controls left-aligned below.
+  // Every choice that holds for the whole page stands here. Limits have one menu for how they look
+  // in the period's place, so the filters and refresh never move.
   const toolbar = (
-    // Narrow: two rows of the same full width, the metric on top and the filters below.
-    <div className="flex flex-col gap-2 @xl/usage-page:flex-row @xl/usage-page:items-center">
-      <ToggleGroup
-        className="w-full @xl/usage-page:w-auto"
-        aria-label={gt`Usage metric`}
-        variant="segmented"
-        size="toolbar"
-        value={[metric]}
-        onValueChange={(next) => {
-          const value = next[0];
-          if (isUsageMetric(value)) selectMetric(value);
-        }}
-      >
-        {METRIC_OPTIONS.map((option) => (
-          <Toggle
-            key={option.value}
-            value={option.value}
-            title={shortcutTitle(option)}
-            className="flex-1 @xl/usage-page:flex-none"
-          >
-            {m(option.label)}
-          </Toggle>
-        ))}
-      </ToggleGroup>
-      <div className="flex min-w-0 items-center justify-end gap-2 @xl/usage-page:ms-auto">
-        {showingLimits ? (
-          <LimitViewMenu
-            detail={limitsDetail}
-            onDetailChange={(next) => updatePreferences({ limitsDetail: next })}
-            view={limitsView}
-            onViewChange={(limits) => updatePreferences({ limits })}
-          />
-        ) : (
-          <UsageDateRangePicker
-            presetDays={windowDays}
-            window={shownWindow}
-            keybindings={keybindings}
-            onSelectPreset={selectWindow}
-            onSelectRange={selectRange}
-          />
-        )}
-        <UsageEnvironmentFilter
-          environments={environments}
-          selectedEnvironments={selectedEnvironments}
-          selectedEnvironmentIds={selectedEnvironmentIds}
-          onSelectionChange={(ids) => {
-            setPinned(null);
-            setSelectedEnvironmentIds(ids);
-          }}
-          showUsageStatus={!showingLimits}
-          refreshing={refreshingUsage}
-          isPartial={isPartial}
-          duplicateSources={merged.duplicateSources}
-          contractMismatches={merged.contractMismatches}
-          onOpenModelPrices={() => setPriceDialog({})}
+    <UsageToolbar
+      label={gt`Usage metric`}
+      options={METRIC_OPTIONS.map((option) => ({
+        value: option.value,
+        label: m(option.label),
+        title: shortcutTitle(option),
+      }))}
+      value={metric}
+      onChange={selectMetric}
+    >
+      {showingLimits ? (
+        <LimitViewMenu
+          detail={limitsDetail}
+          onDetailChange={(next) => updatePreferences({ limitsDetail: next })}
+          view={limitsView}
+          onViewChange={(limits) => updatePreferences({ limits })}
         />
-        {showingLimits ? (
-          <LimitProviderFilter
-            presentations={limitPresentations}
-            now={limitsNow}
-            selected={limitProvider}
-            onSelect={setLimitProvider}
-          />
-        ) : (
-          <UsageProviderFilter
-            hiddenProviders={hiddenProviders}
-            onChange={(next) => {
-              setPinned(null);
-              updatePreferences({ hiddenProviders: next });
-            }}
-          />
-        )}
-        {refreshButton}
-      </div>
-    </div>
+      ) : (
+        <UsageDateRangePicker
+          presetDays={windowDays}
+          window={shownWindow}
+          keybindings={keybindings}
+          onSelectPreset={selectWindow}
+          onSelectRange={selectRange}
+        />
+      )}
+      <UsageEnvironmentFilter
+        environments={environments}
+        selectedEnvironments={selectedEnvironments}
+        selectedEnvironmentIds={selectedEnvironmentIds}
+        onSelectionChange={(ids) => {
+          setPinned(null);
+          setSelectedEnvironmentIds(ids);
+        }}
+        showUsageStatus={!showingLimits}
+        refreshing={refreshingUsage}
+        isPartial={isPartial}
+        duplicateSources={merged.duplicateSources}
+        contractMismatches={merged.contractMismatches}
+        onOpenModelPrices={() => setPriceDialog({})}
+      />
+      {showingLimits ? (
+        <LimitProviderFilter
+          presentations={limitPresentations}
+          now={limitsNow}
+          selected={limitProvider}
+          onSelect={setLimitProvider}
+        />
+      ) : (
+        <UsageProviderFilter
+          hiddenProviders={hiddenProviders}
+          onChange={(next) => {
+            setPinned(null);
+            updatePreferences({ hiddenProviders: next });
+          }}
+        />
+      )}
+      {refreshButton}
+    </UsageToolbar>
   );
 
   return (
-    // Laid out like the pull requests page: a full page in the workspace, not a modal.
-    <SidebarInset className="h-dvh min-h-0 overflow-hidden overscroll-y-none">
-      <div className="relative flex min-h-0 flex-1">
-        <div
-          {...workspaceAreaProps("usage", 1, gt`Usage`)}
-          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden bg-background"
-        >
-          <WorkspacePageHeader electron={isElectron} className="relative bg-background">
-            <WorkspaceBreadcrumb ariaLabel={gt`Usage breadcrumb`}>
-              <WorkspaceBreadcrumbItem current>
-                <h1 className="truncate">
-                  <T>Usage</T>
-                </h1>
-              </WorkspaceBreadcrumbItem>
-            </WorkspaceBreadcrumb>
-            <div className="min-w-0 flex-1" />
-            {/* The right panel button, where the pull request and issue pages put it. Usage has no
-                side panel, so it shows muted, as theirs do before anything is selected. */}
-            <div
-              className="absolute top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] z-50 mr-px flex h-[var(--workspace-topbar-height)] items-center gap-1 [-webkit-app-region:no-drag]"
-              data-workspace-titlebar-controls
-            >
-              <PanelLayoutControls
-                showTerminalControl={false}
-                showThreadPanelControl={false}
-                terminalAvailable={false}
-                terminalOpen={false}
-                terminalShortcutLabel={null}
-                threadPanelOpen={false}
-                threadPanelPresentation="inline"
-                threadPanelShortcutLabel={null}
-                onToggleThreadPanel={() => undefined}
-                rightPanelAvailable={false}
-                rightPanelOpen={false}
-                rightPanelShortcutLabel={shortcutLabelForCommand(keybindings, "rightPanel.toggle")}
-                rightPanelUnavailableLabel={gt`Usage has no side panel`}
-                onToggleTerminal={() => undefined}
-                onToggleRightPanel={() => undefined}
-              />
-            </div>
-          </WorkspacePageHeader>
-
-          <div className="@container/usage-page topbar-scroll-fade scrollbar-gutter-both min-h-0 flex-1 overflow-y-auto">
-            <WorkspacePageContainer width="expanded" className="min-h-full gap-8">
-              {toolbar}
-              {accessPrompts.length > 0 ? (
-                <UsageAccessQuestion prompts={accessPrompts} />
-              ) : selectedEnvironments.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  {environments.length === 0
-                    ? showingLimits
-                      ? gt`Connect an environment to see limits.`
-                      : gt`Connect an environment to see usage.`
-                    : showingLimits
-                      ? gt`Select an environment to see limits.`
-                      : gt`Select an environment to see usage.`}
-                </p>
-              ) : showingLimits ? (
-                <UsageLimitsSection
-                  presentations={limitPresentations}
-                  selectedEnvironmentIds={selectedEnvironmentIds}
-                  provider={limitProvider}
-                  now={limitsNow}
-                  view={limitsView}
-                  simple={limitsDetail === "simple"}
-                />
-              ) : shown === null ? (
-                <UsageSkeleton />
-              ) : !canReadDiagnostics ? (
-                <div className="space-y-2 py-12 text-center text-sm text-muted-foreground">
-                  {selectedEnvironments.map((environment) => (
-                    <p key={environment.environmentId}>
-                      {selectedEnvironments.length > 1
-                        ? gt`${{ environment: environment.label }}: ${{ error: environment.error }}`
-                        : environment.error}
-                    </p>
-                  ))}
-                </div>
-              ) : (
-                <UsageOverview
-                  pinned={pinned}
-                  setPinned={setPinned}
-                  chartView={preferences.chartView ?? "share"}
-                  onChartViewChange={(chartView) => updatePreferences({ chartView })}
-                  merged={merged}
-                  shownWindow={shownWindow}
-                  hour12={hour12}
-                  days={days}
-                  hours={hours}
-                  showingKept={showingKept}
-                  metric={metric === "tokens" ? "tokens" : "cost"}
-                  selectedEnvironments={selectedEnvironments}
-                  hiddenProviders={hiddenProviders}
-                  refreshingUsage={refreshingUsage}
-                  showChatGptSharing={showChatGptSharing}
-                  onSelectModel={selectUsageModel}
-                />
-              )}
-            </WorkspacePageContainer>
+    <>
+      <UsagePageShell
+        area="usage"
+        title={gt`Usage`}
+        breadcrumbLabel={gt`Usage breadcrumb`}
+        noPanelLabel={gt`Usage has no side panel`}
+      >
+        {toolbar}
+        {accessPrompts.length > 0 ? (
+          <UsageAccessQuestion prompts={accessPrompts} />
+        ) : selectedEnvironments.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {environments.length === 0
+              ? showingLimits
+                ? gt`Connect an environment to see limits.`
+                : gt`Connect an environment to see usage.`
+              : showingLimits
+                ? gt`Select an environment to see limits.`
+                : gt`Select an environment to see usage.`}
+          </p>
+        ) : showingLimits ? (
+          <UsageLimitsSection
+            presentations={limitPresentations}
+            selectedEnvironmentIds={selectedEnvironmentIds}
+            provider={limitProvider}
+            now={limitsNow}
+            view={limitsView}
+            simple={limitsDetail === "simple"}
+          />
+        ) : shown === null ? (
+          <UsageSkeleton />
+        ) : !canReadDiagnostics ? (
+          <div className="space-y-2 py-12 text-center text-sm text-muted-foreground">
+            {selectedEnvironments.map((environment) => (
+              <p key={environment.environmentId}>
+                {selectedEnvironments.length > 1
+                  ? gt`${{ environment: environment.label }}: ${{ error: environment.error }}`
+                  : environment.error}
+              </p>
+            ))}
           </div>
-        </div>
-      </div>
+        ) : (
+          <UsageOverview
+            pinned={pinned}
+            setPinned={setPinned}
+            chartView={preferences.chartView ?? "share"}
+            onChartViewChange={(chartView) => updatePreferences({ chartView })}
+            merged={merged}
+            shownWindow={shownWindow}
+            hour12={hour12}
+            days={days}
+            hours={hours}
+            showingKept={showingKept}
+            metric={metric === "tokens" ? "tokens" : "cost"}
+            selectedEnvironments={selectedEnvironments}
+            hiddenProviders={hiddenProviders}
+            refreshingUsage={refreshingUsage}
+            showChatGptSharing={showChatGptSharing}
+            onSelectModel={selectUsageModel}
+          />
+        )}
+      </UsagePageShell>
       {showingLimits ? null : (
         <UsageModelDialogHost
           models={merged.models}
@@ -635,7 +566,7 @@ export function UsagePage() {
           }}
         />
       ) : null}
-    </SidebarInset>
+    </>
   );
 }
 

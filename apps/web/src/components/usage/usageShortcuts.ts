@@ -63,8 +63,15 @@ export function windowOptionForDigit(event: {
   readonly altKey: boolean;
   readonly shiftKey: boolean;
 }) {
+  return optionForDigit(event, WINDOW_OPTIONS);
+}
+
+export function optionForDigit<Option extends { readonly digit: string }>(
+  event: Parameters<typeof windowOptionForDigit>[0],
+  options: readonly Option[],
+) {
   if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return undefined;
-  return WINDOW_OPTIONS.find(
+  return options.find(
     (option) =>
       event.code === `Digit${option.digit}` ||
       event.code === `Numpad${option.digit}` ||
@@ -80,8 +87,17 @@ export function windowOptionForDigit(event: {
 export function steppedMetric(
   event: Pick<ShortcutEventLike, "key" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">,
   metric: UsageMetric,
-  platform = navigator.platform,
+  platform?: string,
 ): UsageMetric | undefined {
+  return steppedOption(event, METRIC_OPTIONS, metric, platform);
+}
+
+export function steppedOption<Value extends string>(
+  event: Parameters<typeof steppedMetric>[0],
+  options: readonly { readonly value: Value }[],
+  current: Value,
+  platform = navigator.platform,
+): Value | undefined {
   const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
   const mac = isMacPlatform(platform);
   if (
@@ -92,8 +108,8 @@ export function steppedMetric(
     event.ctrlKey === mac
   )
     return undefined;
-  const index = METRIC_OPTIONS.findIndex((option) => option.value === metric);
-  return METRIC_OPTIONS.at((index + step) % METRIC_OPTIONS.length)?.value;
+  const index = options.findIndex((option) => option.value === current);
+  return options.at((index + step) % options.length)?.value;
 }
 
 export function resolveUsageShortcut(

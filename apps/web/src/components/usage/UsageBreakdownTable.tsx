@@ -1,24 +1,15 @@
 import type { UsageProviderKind, UsageSummaryInput } from "@t3tools/contracts/usage";
-import {
-  formatDayShort,
-  formatPercent,
-  formatTokens,
-  formatUsd,
-} from "@t3tools/shared/usageFormat";
+import { formatDayShort, formatTokens, formatUsd } from "@t3tools/shared/usageFormat";
 import {
   isModelCostUnknown,
   type DailyTotals,
   type HourlyTotals,
   type MergedUsage,
 } from "@t3tools/shared/usageMerge";
-import { ChevronDownIcon } from "lucide-react";
 import { T, useGT, useLocale } from "gt-react";
 import { useState } from "react";
 
-import { UsageMeter } from "../chat/UsageMeter";
-import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
-import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import {
   breakdownHourLabel,
@@ -26,22 +17,18 @@ import {
   sortModelsByTokens,
   splitMinorModels,
 } from "./usageBreakdown";
-import { figureClass } from "./usageLayout";
+import {
+  figureClass,
+  USAGE_FIRST_CELL,
+  USAGE_HEAD,
+  USAGE_NAME_COLUMN,
+  USAGE_ROW,
+  USAGE_WIDE_CELL,
+} from "./usageLayout";
 import type { UsageChartMetric } from "./UsageProviderChart";
 import { UsageProviderMark } from "./UsageProviderMark";
 import { PROVIDER_PRESENTATION } from "./usageProviders";
-
-const ROW =
-  "group/row relative isolate h-10 border-b border-border/50 text-right whitespace-nowrap text-muted-foreground tabular-nums";
-/**
- * The row's first cell. Text starts on the page's edge, so the row's hover fill reaches a little past
- * it. The fill hangs off a cell because a row's own pseudo-element would take a column.
- */
-const FIRST_CELL =
-  "text-left before:absolute before:-inset-x-2 before:inset-y-0 before:-z-10 before:rounded-md before:transition-colors group-hover/row:before:bg-muted/50 group-has-focus-visible/row:before:ring-2 group-has-focus-visible/row:before:ring-ring group-has-focus-visible/row:before:ring-inset";
-const HEAD = "h-9 border-b border-border text-right text-xs text-muted-foreground";
-/** The first column ends where the page's drawings begin. */
-const NAME_COLUMN = "text-left font-normal @4xl/usage-page:w-90";
+import { UsageRowButton, UsageRowShare, UsageShowMore } from "./UsageTable";
 
 interface BreakdownProps {
   readonly merged: MergedUsage;
@@ -97,15 +84,12 @@ export function UsageBreakdown({
   );
 }
 
-const SECOND_FIGURE = "hidden @xl/usage-page:table-cell";
-
 function ModelTable({
   merged,
   metric,
   loadingProviders,
   onSelectModel,
 }: BreakdownProps & { readonly onSelectModel: (key: string) => void }) {
-  const gt = useGT();
   const locale = useLocale();
   const [expanded, setExpanded] = useState(false);
   const { main, minor } = splitMinorModels(
@@ -113,15 +97,15 @@ function ModelTable({
   );
   const peak = Math.max(...merged.models.map((model) => modelShare(model, metric) ?? 0));
   // A narrow page keeps only the tab's own figure, so names that differ at the end stay apart.
-  const costClass = metric === "cost" ? "text-foreground" : SECOND_FIGURE;
-  const tokensClass = metric === "tokens" ? "text-foreground" : SECOND_FIGURE;
+  const costClass = metric === "cost" ? "text-foreground" : USAGE_WIDE_CELL;
+  const tokensClass = metric === "tokens" ? "text-foreground" : USAGE_WIDE_CELL;
 
   return (
     <div>
       <table className="w-full table-fixed text-sm">
         <thead>
-          <tr className={HEAD}>
-            <th className={NAME_COLUMN}>
+          <tr className={USAGE_HEAD}>
+            <th className={USAGE_NAME_COLUMN}>
               <T>Model</T>
             </th>
             <th className="w-14 font-normal @xl/usage-page:w-2/5 @xl/usage-page:text-left @4xl/usage-page:w-auto">
@@ -130,7 +114,7 @@ function ModelTable({
             <th
               className={cn(
                 "w-22 font-normal @xl/usage-page:w-24 @4xl/usage-page:w-32",
-                metric !== "cost" && SECOND_FIGURE,
+                metric !== "cost" && USAGE_WIDE_CELL,
               )}
             >
               <T>Cost</T>
@@ -138,7 +122,7 @@ function ModelTable({
             <th
               className={cn(
                 "w-16 font-normal @xl/usage-page:w-18 @4xl/usage-page:w-28",
-                metric !== "tokens" && SECOND_FIGURE,
+                metric !== "tokens" && USAGE_WIDE_CELL,
               )}
             >
               <T>Tokens</T>
@@ -151,17 +135,17 @@ function ModelTable({
             const share = modelShare(model, metric);
             const rowFigures = figureClass(loadingProviders.has(model.provider));
             return (
-              <tr key={key} className={ROW}>
-                <td className={FIRST_CELL}>
-                  <ModelButton
-                    provider={model.provider}
+              <tr key={key} className={USAGE_ROW}>
+                <td className={USAGE_FIRST_CELL}>
+                  <UsageRowButton
+                    mark={<UsageProviderMark provider={model.provider} className="size-4" />}
                     name={model.model}
                     onClick={() => onSelectModel(key)}
                   />
                 </td>
                 <td className={rowFigures}>
                   {share === null ? null : (
-                    <ShareBar
+                    <UsageRowShare
                       share={share}
                       peak={peak}
                       color={PROVIDER_PRESENTATION[model.provider].color}
@@ -185,88 +169,18 @@ function ModelTable({
           })}
         </tbody>
       </table>
-      {/* Below the table: a cell spanning columns a narrow page hides would bring them back. */}
       {merged.models.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">
           <T>No activity in this window.</T>
         </p>
       ) : null}
       {minor.length > 0 ? (
-        <button
-          type="button"
-          aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
-          className="relative isolate flex h-10 w-full items-center gap-2 border-b border-border/50 text-sm text-muted-foreground outline-none before:absolute before:-inset-x-2 before:inset-y-0 before:-z-10 before:rounded-md before:transition-colors hover:before:bg-muted/50 focus-visible:before:ring-2 focus-visible:before:ring-ring focus-visible:before:ring-inset"
-        >
-          <ChevronDownIcon aria-hidden className={cn("size-4", expanded && "rotate-180")} />
-          {expanded ? gt`Show less` : gt`Show ${{ count: minor.length }} more`}
-        </button>
-      ) : null}
-    </div>
-  );
-}
-
-function ModelButton({
-  provider,
-  name,
-  onClick,
-}: {
-  readonly provider: UsageProviderKind;
-  readonly name: string;
-  readonly onClick: () => void;
-}) {
-  const [cutOff, setCutOff] = useState(false);
-  return (
-    <SharedTooltipTrigger
-      render={
-        <button
-          type="button"
-          onClick={onClick}
-          className="flex max-w-full items-center gap-2 pr-3 text-left text-foreground outline-none after:absolute after:-inset-x-2 after:inset-y-0 @4xl/usage-page:pr-8"
+        <UsageShowMore
+          count={minor.length}
+          expanded={expanded}
+          onToggle={() => setExpanded(!expanded)}
         />
-      }
-      label={name}
-      align="start"
-      disabled={!cutOff}
-    >
-      <UsageProviderMark provider={provider} className="size-4" />
-      <span
-        ref={(label) => {
-          if (label === null) return;
-          return observeResize(label, () => setCutOff(label.scrollWidth > label.clientWidth));
-        }}
-        className="truncate"
-      >
-        {name}
-      </span>
-    </SharedTooltipTrigger>
-  );
-}
-
-/** A piece of the chart on its side: its dithered fill, its line at the tip, then the share. */
-function ShareBar({
-  share,
-  peak,
-  color,
-}: {
-  readonly share: number;
-  /** The largest share, which gets the longest bar. */
-  readonly peak: number;
-  readonly color: string;
-}) {
-  const locale = useLocale();
-  return (
-    <div className="flex items-center justify-end gap-2 @xl/usage-page:justify-start">
-      {share > 0 ? (
-        <span
-          aria-hidden
-          className="relative hidden h-2.5 shrink-0 rounded-xs @xl/usage-page:block"
-          style={{ color, width: `max(2px, calc(min(100% - 4rem, 300px) * ${share / peak}))` }}
-        >
-          <UsageMeter fill={100} />
-        </span>
       ) : null}
-      {formatPercent(share, undefined, locale)}
     </div>
   );
 }
@@ -303,8 +217,8 @@ function TimeTable({
     >
       <table className="w-full text-sm whitespace-nowrap">
         <thead>
-          <tr className={HEAD}>
-            <th className={NAME_COLUMN}>{hourly ? gt`Hour` : gt`Day`}</th>
+          <tr className={USAGE_HEAD}>
+            <th className={USAGE_NAME_COLUMN}>{hourly ? gt`Hour` : gt`Day`}</th>
             {activeProviders.map((provider) => (
               <th key={provider} className="pl-6 font-normal">
                 {PROVIDER_PRESENTATION[provider].label}
@@ -328,8 +242,8 @@ function TimeTable({
             </tr>
           ) : (
             periods.map((period) => (
-              <tr key={"hourStart" in period ? period.hourStart : period.day} className={ROW}>
-                <td className={cn(FIRST_CELL, "text-foreground")}>
+              <tr key={"hourStart" in period ? period.hourStart : period.day} className={USAGE_ROW}>
+                <td className={cn(USAGE_FIRST_CELL, "text-foreground")}>
                   {"hourStart" in period
                     ? breakdownHourLabel(
                         period.hourStart,
