@@ -3,6 +3,7 @@ import { ToggleGroup as ToggleGroupPrimitive } from "@base-ui/react/toggle-group
 import type { VariantProps } from "class-variance-authority";
 import * as React from "react";
 
+import { isElementOfAnyWindow } from "~/lib/ownerWindow";
 import { cn } from "~/lib/utils";
 import { Toggle as ToggleComponent, type toggleVariants } from "~/components/ui/toggle";
 
@@ -10,6 +11,61 @@ const ToggleGroupContext = React.createContext<VariantProps<typeof toggleVariant
   size: "default",
   variant: "default",
 });
+
+/** Slides the fill from the toggle that was on to the one a pointer turns on. Keys switch at once. */
+function slideFillOnClick(group: HTMLElement | null) {
+  const view = group?.ownerDocument.defaultView;
+  if (!group || !view) return;
+  let clicked: EventTarget | null = null;
+  const onClick = (event: MouseEvent) => {
+    // A key press clicks with no detail.
+    clicked =
+      event.detail > 0 && isElementOfAnyWindow(event.target)
+        ? event.target.closest("[aria-pressed]")
+        : null;
+  };
+  // Runs before the browser paints the change.
+  const presses = new view.MutationObserver((records) => {
+    const changed = [...new Set(records.map((record) => record.target as HTMLElement))];
+    const to = changed.find((toggle) => toggle.hasAttribute("data-pressed"));
+    const from = changed.find((toggle) => !toggle.hasAttribute("data-pressed"));
+    const isClicked = to === clicked;
+    clicked = null;
+    if (
+      !to ||
+      !from ||
+      !isClicked ||
+      group.querySelectorAll("[data-pressed]").length !== 1 ||
+      view.matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)").matches
+    )
+      return;
+    const fromBox = from.getBoundingClientRect();
+    const toBox = to.getBoundingClientRect();
+    if (Math.abs(fromBox.top - toBox.top) > 1) return;
+    // The fill's own edges, which differ from its toggle's while it still slides there.
+    const fill = view.getComputedStyle(from, "::before");
+    to.animate(
+      [
+        {
+          left: `${fromBox.left + Number.parseFloat(fill.left) - toBox.left}px`,
+          right: `${toBox.right - fromBox.right + Number.parseFloat(fill.right)}px`,
+        },
+        {},
+      ],
+      {
+        duration: 180,
+        easing: "cubic-bezier(0.32, 0.72, 0, 1)",
+        pseudoElement: "::before",
+      },
+    );
+  });
+  group.addEventListener("click", onClick, true);
+  presses.observe(group, { attributes: true, attributeFilter: ["data-pressed"], subtree: true });
+  return () => {
+    group.removeEventListener("click", onClick, true);
+    presses.disconnect();
+  };
+}
 
 function ToggleGroup({
   className,
@@ -31,7 +87,8 @@ function ToggleGroup({
           : "*:pointer-coarse:after:min-h-auto",
         variant === "segmented"
           ? cn(
-              "gap-0.5 rounded-lg bg-input/40 p-0.5",
+              // One stacking context for the group, so a sliding fill stays behind every label.
+              "isolate gap-0.5 rounded-lg bg-input/40 p-0.5 *:isolation-auto *:before:transition-none",
               // A toolbar row is as tall as its bordered search field (the pull requests page), so
               // the toolbar group carries the same 1px border, transparent, to match it exactly.
               size === "toolbar" && "border border-transparent",
@@ -47,6 +104,7 @@ function ToggleGroup({
       data-slot="toggle-group"
       data-variant={variant}
       orientation={orientation}
+      ref={variant === "segmented" ? slideFillOnClick : undefined}
       {...props}
     >
       <ToggleGroupContext value={value}>{children}</ToggleGroupContext>
