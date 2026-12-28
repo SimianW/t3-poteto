@@ -418,6 +418,7 @@ import { ComposerControlsBar } from "./ComposerControlsBar";
 import { composerCommandKeyHandler } from "./composerCommandKey";
 import { promptSuggestionToAccept, usePromptSuggestion } from "./usePromptSuggestion";
 import { useFreshSessionArmed } from "./freshSessionArms";
+import type { PotetoState } from "./usePotetoMode";
 
 function consumePasteAsTextShortcut(deadline: { current: number }): boolean {
   const armed = Date.now() <= deadline.current;
@@ -583,8 +584,8 @@ export interface ChatComposerProps {
   activeProjectDefaultModelSelection: ModelSelection | null | undefined;
   activeThreadModelSelection: ModelSelection | null | undefined;
   reportedModelSelection?: ModelSelection | null;
-  /** Null while poteto-mode is off. */
-  onTurnOffPoteto: (() => void) | null;
+  potetoState: PotetoState;
+  onTogglePoteto: () => void;
   activeProjectId: ProjectId | null;
   projectName?: string | undefined;
 
@@ -3317,9 +3318,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     });
   };
   const expandMobileComposerStable = useStableCallback(expandMobileComposer);
-  const turnOffPotetoStable = useStableCallback(() => {
-    props.onTurnOffPoteto?.();
-    // The mark leaves with the focus it had.
+  const togglePotetoStable = useStableCallback(() => {
+    props.onTogglePoteto();
+    // The next message carries the change, so typing goes on.
     if (isComposerCollapsedMobile) expandMobileComposer();
     else scheduleComposerFocus();
   });
@@ -3529,7 +3530,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         selectedProviderModels={selectedProviderModels}
         composerModelOptions={composerModelOptions}
         reportedModelSelection={reportedModelSelection}
-        onTurnOffPoteto={props.onTurnOffPoteto && turnOffPotetoStable}
+        potetoState={props.potetoState}
+        onTogglePoteto={togglePotetoStable}
         promptUltrathink={promptUltrathink}
         onPromptEdit={editPromptFromTraitsStable}
         compatibleRuntimeMode={compatibleRuntimeMode}

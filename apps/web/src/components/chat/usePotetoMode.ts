@@ -33,15 +33,15 @@ function writeDismissal(key: string, messageId: string | null) {
   );
 }
 
-/**
- * Whether poteto-mode is on in the thread, remembered for when its call is not loaded. "dismissed"
- * is on for the agent until the user's next message tells it otherwise.
- */
+/** "dismissed" is on for the agent until the user's next message tells it otherwise. */
+export type PotetoState = "on" | "dismissed" | "off";
+
+/** Whether poteto-mode is on in the thread, remembered for when its call is not loaded. */
 export function usePotetoMode(
   ref: ScopedThreadRef | null,
   source: PotetoSource | null,
   history: ThreadHistoryMeta,
-): { readonly state: "on" | "dismissed" | "off"; readonly dismiss: () => void } {
+): { readonly state: PotetoState; readonly toggle: () => void } {
   const key = ref === null ? null : scopedThreadKey(ref);
   const [remembered] = useLocalStorage(STORAGE_KEY, NO_THREADS, ThreadKeys);
   const [dismissals] = useLocalStorage(DISMISSED_STORAGE_KEY, NO_DISMISSALS, Dismissals);
@@ -65,8 +65,9 @@ export function usePotetoMode(
     }
     if (staleDismissal) writeDismissal(key, null);
   }, [key, on, rememberedOn, staleDismissal]);
-  const dismiss = useStableCallback(() => {
-    if (key !== null) writeDismissal(key, call || (messages.at(-1)?.id ?? ""));
+  const toggle = useStableCallback(() => {
+    if (key === null) return;
+    writeDismissal(key, dismissed ? null : call || (messages.at(-1)?.id ?? ""));
   });
-  return { state: on ? (dismissed ? "dismissed" : "on") : "off", dismiss };
+  return { state: on ? (dismissed ? "dismissed" : "on") : "off", toggle };
 }

@@ -4593,9 +4593,8 @@ export default function ChatView(props: ChatViewProps) {
                                 onPromptEdit={prepareWorktreeOnEdit}
                                 canOperateThread={canOperateThread}
                                 reportedModelSelection={reportedModelSelection}
-                                onTurnOffPoteto={
-                                  potetoMode.state === "on" ? potetoMode.dismiss : null
-                                }
+                                potetoState={potetoMode.state}
+                                onTogglePoteto={potetoMode.toggle}
                                 multipleModelSelections={multipleModelSelections}
                                 supportsMultipleModels={
                                   serverConfig?.environment.capabilities

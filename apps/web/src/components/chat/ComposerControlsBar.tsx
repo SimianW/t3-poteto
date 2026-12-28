@@ -25,6 +25,7 @@ import { ComposerEffortPicker } from "./ComposerModelEffort";
 import { ComposerPotetoMark } from "./ComposerPotetoMark";
 import type { useComposerProviderModel } from "./useComposerProviderModel";
 import { resolveComposerControlsOwnership } from "./composerControlsOwnership";
+import type { PotetoState } from "./usePotetoMode";
 
 /**
  * The composer footer controls: the model picker, the effort picker beside it (levels and
@@ -46,8 +47,8 @@ export function ComposerControlsBar(props: {
   selectedProviderModels: ServerProvider["models"];
   composerModelOptions: ReturnType<typeof useComposerProviderModel>["composerModelOptions"];
   reportedModelSelection: ChatComposerProps["reportedModelSelection"];
-  /** Null while poteto-mode is off, which hides its mark. */
-  onTurnOffPoteto: (() => void) | null;
+  potetoState: PotetoState;
+  onTogglePoteto: () => void;
   promptUltrathink: PromptUltrathink;
   onPromptEdit: (edit: (prompt: string) => string) => void;
   effortDisplay: EffortDisplay;
@@ -158,14 +159,15 @@ export function ComposerControlsBar(props: {
   });
   // The width measurement collapses and then hides these from the last one back.
   const restingBlockDefs = [
-    ...(props.onTurnOffPoteto
+    ...(props.potetoState !== "off"
       ? [
           {
             id: "poteto",
             content: (
               <ComposerPotetoMark
                 iconOnly={composerControlsCollapsed}
-                onTurnOff={props.onTurnOffPoteto}
+                dismissed={props.potetoState === "dismissed"}
+                onToggle={props.onTogglePoteto}
               />
             ),
           },
