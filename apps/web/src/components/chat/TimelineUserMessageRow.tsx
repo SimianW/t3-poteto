@@ -52,12 +52,12 @@ import {
   EyeIcon,
   type LucideIcon,
   MessagesSquareIcon,
-  Redo2Icon,
   PencilIcon,
   LinkIcon,
 } from "lucide-react";
 import { Button } from "../ui/button";
-import { SteerLabel, useNarrowWhenRead } from "./steerRead";
+import { useSentMessagePop } from "./sentMessagePop";
+import { SteerLabel } from "./steerRead";
 import { TimelineSystemDivider } from "./TimelineSystemDivider";
 import { FreshSessionRow, ModelSwitchRow, useModelSwitchNote } from "./V2LifecycleRow";
 import { switchesModelOrAccount } from "./V2LifecycleRow.logic";
@@ -95,7 +95,6 @@ import {
 } from "@t3tools/shared/composerContextClipboard";
 import { chatMarkdownClipboardPayload } from "@t3tools/shared/markdownClipboard";
 import type { ChatMarkdownContextReference } from "../ChatMarkdown";
-import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 import { markdownProseDirection, textDirection } from "~/textDirection";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
@@ -584,7 +583,6 @@ function AutomationMessageRow({
 
   return (
     <div className="group flex flex-col items-end gap-1" data-user-message-attribution="automation">
-      <UserMessageDeliveryMarker row={row} />
       <div
         className={cn(
           "min-w-0 max-w-[80%] rounded-2xl bg-message text-message-foreground",
@@ -616,7 +614,12 @@ function AutomationMessageRow({
           </div>
         ) : null}
       </div>
-      {note ? <div className="flex max-w-full justify-end pe-1">{note}</div> : null}
+      {note || resolveRowDelivery(row).label !== null ? (
+        <div className="mt-0.5 flex max-w-full flex-wrap items-center justify-end gap-x-2 pe-1">
+          <UserMessageDeliveryMarker row={row} />
+          {note}
+        </div>
+      ) : null}
       {expanded ? (
         <div className={cn("flex w-full max-w-[80%] justify-end pe-1", ACTIONS_REVEAL_CLASS_NAME)}>
           <div className="flex shrink-0 items-center gap-2">
@@ -754,6 +757,7 @@ function UserTimelineRow({
   const gt = useGT();
   const m = useMessages();
   const { onImageExpand, onFileOpen } = ctx;
+  const rowRef = useSentMessagePop(row.message.id);
   const coarsePointer = useMediaQuery({ pointer: "coarse" });
   const sender = messageSenderReference(row.message);
   const senderRef =
@@ -853,32 +857,10 @@ function UserTimelineRow({
     userMessage.attribution !== "guest" &&
     !mediaOnly &&
     regularImages.length + userVideos.length > 0;
-  const delivery = resolveUserMessageDelivery({
-    intent: row.message.inputIntent,
-    status: row.projectedItem?.item.status,
-    continuesSteer: row.continuesSteer === true,
-  });
-  // A steer's tab sits on the picture or file that opens the message when that is wide enough.
-  const [blockFitsTab, setBlockFitsTab] = useState(false);
-  // Else it sits on the text, and a narrow picture keeps its place when both fit side by side.
-  const [tabFitsBesideBlock, setTabFitsBesideBlock] = useState(false);
-  const isSteer = delivery?.isSteer === true;
-  const tabRem = delivery?.state === "delivered" ? 7 : 15.5;
-  const trackTabHost = (host: HTMLDivElement | null) => {
-    if (!host || !isSteer) return;
-    const bubble = host.parentElement?.querySelector<HTMLElement>("[data-user-message-bubble]");
-    const block = bubble?.previousElementSibling;
-    return observeResize(bubble && bubble !== host ? [host, bubble] : host, () => {
-      const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
-      setBlockFitsTab(host.offsetWidth >= tabRem * rem);
-      setTabFitsBesideBlock(
-        bubble != null &&
-          block instanceof HTMLElement &&
-          bubble.offsetWidth - block.offsetWidth >= tabRem * rem,
-      );
-    });
-  };
-  const bubbleRef = useNarrowWhenRead(row.message.id, delivery?.state);
+  const { delivery, label } = resolveRowDelivery(row);
+  // Corners tighten only between bubbles that touch; a label between them keeps both round.
+  const touchesPrevious = row.groupedWithPrevious && !row.labelAbove;
+  const touchesNext = row.groupedWithNext && label === null;
   const standaloneMedia = mediaOnly || mediaAboveText;
   // A lone image or video keeps its own shape; a 4:3 frame letterboxes or crops wide clips.
   const loneImage = standaloneMedia && userVideos.length === 0 && regularImages.length === 1;
@@ -891,9 +873,8 @@ function UserTimelineRow({
     regularImages.every((image) => image.source?.kind !== "snap-shot");
   // Corners that touch the bubble or a neighbouring message tighten, like the bubble's.
   const mediaCornerClassName = cn(
-    row.groupedWithPrevious && "rounded-tr-md",
-    ((mediaAboveText && (!isSteer || blockFitsTab || tabFitsBesideBlock)) || row.groupedWithNext) &&
-      "rounded-br-md",
+    touchesPrevious && "rounded-tr-md",
+    (mediaAboveText || touchesNext) && "rounded-br-md",
   );
   // Files sent without words show as cards, not as a bubble around a name chip.
   const fileCardsOnly =
@@ -1194,11 +1175,7 @@ function UserTimelineRow({
   // Touch shows actions all the time, and narrow lanes have no room beside the
   // bubble, so both keep the actions on their own line.
   const floatActions = row.groupedWithNext === true && !coarsePointer;
-  const blockAboveBubble = mediaAboveText || filesAboveText;
-  const withoutBubble = mediaOnly || fileCardsOnly || audioOnly;
-  const tabOnBlock = isSteer && blockAboveBubble && blockFitsTab;
-  const tabOnBubble = isSteer && !tabOnBlock && (!withoutBubble || blockFitsTab);
-  const blockTab = tabOnBlock ? <UserMessageDeliveryMarker row={row} tab="end" /> : null;
+  const hasFooterText = label !== null || Boolean(note);
   const messageActions = (
     <div
       className={cn(
@@ -1251,7 +1228,9 @@ function UserTimelineRow({
       <div
         className={cn(
           "flex justify-end",
-          note ? "max-w-full shrink-0" : "w-full max-w-[80%] pe-1",
+          hasFooterText ? "max-w-full shrink-0" : "w-full max-w-[80%] pe-1",
+          // Centers the 24px buttons on the 12px status.
+          label !== null && "-mt-1.5",
           floatActions && "@min-[37rem]:hidden",
           ACTIONS_REVEAL_CLASS_NAME,
         )}
@@ -1261,10 +1240,8 @@ function UserTimelineRow({
     ) : null;
   return (
     <div
-      className={cn(
-        "group @container flex flex-col items-end gap-1",
-        (tabOnBlock || (tabOnBubble && !blockAboveBubble)) && "pt-7.5",
-      )}
+      ref={rowRef}
+      className="group @container flex flex-col items-end gap-1"
       data-user-message-attribution={folded ? "agent" : undefined}
     >
       {userMessage.attribution === "t3code" ? (
@@ -1281,10 +1258,11 @@ function UserTimelineRow({
           <GuestMessageName name={userMessage.guestName} />
         </div>
       ) : null}
-      {tabOnBlock || tabOnBubble ? null : <UserMessageDeliveryMarker row={row} />}
       {mediaAboveText ? (
-        <div ref={trackTabHost} className="relative flex max-w-[80%] justify-end">
-          {blockTab}
+        <div
+          className="flex max-w-[80%] origin-bottom-right justify-end"
+          data-message-shape="media"
+        >
           {/* The heading leads the media so screen readers reach it before the images. */}
           <MessageAuthorHeading>{author}</MessageAuthorHeading>
           {mediaBlock}
@@ -1292,11 +1270,10 @@ function UserTimelineRow({
       ) : null}
       {filesAboveText ? (
         <div
-          ref={mediaAboveText ? undefined : trackTabHost}
-          className="relative flex max-w-[80%] flex-col items-end gap-1"
+          className="flex max-w-[80%] origin-bottom-right flex-col items-end gap-1"
+          data-message-shape=""
           onCopyCapture={onBodyCopyCapture}
         >
-          {mediaAboveText ? null : blockTab}
           {mediaAboveText ? null : <MessageAuthorHeading>{author}</MessageAuthorHeading>}
           <UserFileCards
             files={otherUserFiles}
@@ -1306,14 +1283,10 @@ function UserTimelineRow({
         </div>
       ) : null}
       <div
-        // Beside a picture or file, the bubble's width decides where the tab sits.
-        ref={withoutBubble ? trackTabHost : blockAboveBubble ? undefined : bubbleRef}
         className={cn(
-          "relative min-w-0 max-w-[80%] rounded-2xl text-message-foreground",
-          (blockAboveBubble || row.groupedWithPrevious) &&
-            (!tabOnBubble || (blockAboveBubble && tabFitsBesideBlock)) &&
-            "rounded-tr-md",
-          row.groupedWithNext && "rounded-br-md",
+          "relative min-w-0 max-w-[80%] origin-bottom-right rounded-2xl text-message-foreground",
+          (mediaAboveText || filesAboveText || touchesPrevious) && "rounded-tr-md",
+          touchesNext && "rounded-br-md",
           BUBBLE_CHIP_CLASS_NAME,
           userMessage.attribution === "guest"
             ? guestBubbleClassName(false)
@@ -1322,20 +1295,13 @@ function UserTimelineRow({
                 !audioOnly &&
                 (delivery?.state === "unread"
                   ? "message-pending"
-                  : cn("bg-message", isSteer && "message-read")),
+                  : cn("bg-message", delivery?.isSteer && "message-read")),
           !folded && !mediaOnly && !fileCardsOnly && !audioOnly && "p-3",
-          tabOnBubble && blockAboveBubble && !tabFitsBesideBlock && "mt-7.5",
-          // Room for the tab on a one-word message.
-          tabOnBubble &&
-            !withoutBubble &&
-            (delivery?.state === "delivered" ? "min-w-28" : "min-w-62"),
           folded && expanded && "w-full",
         )}
+        data-message-shape={mediaOnly ? "media" : ""}
         data-user-message-bubble=""
       >
-        {tabOnBubble ? (
-          <UserMessageDeliveryMarker row={row} tab={blockAboveBubble ? "start" : "end"} />
-        ) : null}
         {/* Outside the fold so a collapsed message still has a heading to navigate to. */}
         {mediaAboveText || filesAboveText ? null : (
           <MessageAuthorHeading>
@@ -1520,9 +1486,18 @@ function UserTimelineRow({
           </div>
         ) : null}
       </div>
-      {note ? (
-        <div className="flex w-full max-w-[80%] min-w-0 flex-wrap-reverse items-center justify-end gap-x-2 pe-1">
+      {hasFooterText ? (
+        <div
+          className={cn(
+            "flex w-full max-w-[80%] min-w-0 flex-wrap-reverse justify-end gap-x-2 pe-1",
+            // Wrap-reverse makes the end the top, so the taller hidden actions can't push the status down.
+            label === null ? "items-center" : "mt-0.5 items-end",
+            // Keeps the status nearer its own bubble than the next one.
+            label !== null && row.groupedWithNext && "pb-2",
+          )}
+        >
           {footerActions}
+          <UserMessageDeliveryMarker row={row} />
           {note}
         </div>
       ) : (
@@ -1536,28 +1511,29 @@ function UserTimelineRow({
 const ACTIONS_REVEAL_CLASS_NAME =
   "items-center text-xs tabular-nums opacity-0 transition-opacity duration-200 pointer-coarse:opacity-100 focus-within:opacity-100 group-hover:opacity-100 has-[[aria-describedby]]:opacity-100";
 
-function UserMessageDeliveryMarker({
-  row,
-  tab,
-}: {
-  row: Extract<TimelineRow, { kind: "message" }>;
-  /** Draws a steer as a tab near that end of the message's top edge. */
-  tab?: "start" | "end";
-}) {
+function resolveRowDelivery(row: Extract<TimelineRow, { kind: "message" }>) {
+  const input = {
+    intent: row.message.inputIntent,
+    // A steer the server has not echoed has no status yet, and nobody has read it.
+    status: row.projectedItem?.item.status ?? (row.optimistic ? "pending" : undefined),
+  };
+  return {
+    delivery: resolveUserMessageDelivery({ ...input, continuesSteer: false }),
+    // The label sits below the bubble, so the last steer of a run carries it for the others.
+    label: resolveUserMessageDelivery({ ...input, continuesSteer: row.steerContinues === true }),
+  };
+}
+
+function UserMessageDeliveryMarker({ row }: { row: Extract<TimelineRow, { kind: "message" }> }) {
   const gt = useGT();
   const intent = row.message.inputIntent;
-  const delivery = resolveUserMessageDelivery({
-    intent,
-    status: row.projectedItem?.item.status,
-    continuesSteer: row.continuesSteer === true,
-  });
+  const { label: delivery } = resolveRowDelivery(row);
   if (delivery === null) return null;
   const failed = delivery.state === "failed";
   const cancelled = delivery.state === "cancelled";
   const unread = delivery.state === "unread";
-  const className = tab
-    ? "steer-tab"
-    : "me-1 flex items-center justify-end gap-1 text-xs leading-none text-muted-foreground";
+  const className =
+    "flex max-w-full items-center justify-end gap-1 text-xs leading-none text-muted-foreground";
   const problem = failed ? (
     <span className="text-destructive">{gt`Not sent`}</span>
   ) : cancelled ? (
@@ -1566,7 +1542,7 @@ function UserMessageDeliveryMarker({
   if (!delivery.isSteer) return <div className={className}>{problem}</div>;
   return (
     <SharedTooltipTrigger
-      render={<div className={className} data-tab-side={tab} data-user-message-intent={intent} />}
+      render={<div className={className} data-user-message-intent={intent} />}
       label={
         unread
           ? gt`Waiting for the agent to read this. It reads steers between steps, after a running command finishes.`
@@ -1579,7 +1555,6 @@ function UserMessageDeliveryMarker({
                 : gt`Steered the active turn`
       }
     >
-      <Redo2Icon aria-hidden="true" className="size-3" />
       <SteerLabel key={row.message.id} state={delivery.state} />
       {problem}
     </SharedTooltipTrigger>

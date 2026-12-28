@@ -3006,72 +3006,25 @@ it("keeps concurrent approvals actionable outside collapsed work and restores se
   await expect.element(screen.getByText("Open the current tab", { exact: true })).toBeVisible();
 });
 
-it("labels a steer with a tab on its bubble and keeps its actions under it", async () => {
+it("shows a steer's status below its bubble, on the row of its actions", async () => {
   setup();
   await using screen = await renderTimeline([
     message("Start here", { inputIntent: "turn_start" }, "first"),
     message("Working on it.", { role: "assistant" }, "reply"),
     message("ok", { inputIntent: "steer" }, "steer"),
   ]);
-  const tab = screen.container.querySelector<HTMLElement>('[data-user-message-intent="steer"]')!;
-  const bubble = tab.closest<HTMLElement>("[data-user-message-bubble]")!;
-  expect(tab.textContent).toBe("Steer");
-  expect(tab.getBoundingClientRect().left).toBeGreaterThan(bubble.getBoundingClientRect().left);
-  const copy = [...bubble.parentElement!.querySelectorAll("button")].at(-1)!;
-  expect(bubble.contains(copy)).toBe(false);
-  expect(copy.getBoundingClientRect().top).toBeGreaterThan(bubble.getBoundingClientRect().bottom);
-
-  // The tab sits on a picture wide enough for it, else at the start of the text below.
-  const picture = (width: number) => [
-    {
-      type: "image",
-      id: "tall",
-      name: "tall.svg",
-      mimeType: "image/svg+xml",
-      sizeBytes: 1,
-      previewUrl: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="300"/>`)}`,
-    },
-  ];
-  await screen.rerender(
-    <MessagesTimeline
-      {...baseProps()}
-      timelineEntries={[
-        message("ok", { inputIntent: "steer", attachments: picture(60) as never }, "narrow"),
-        message("Reading it.", { role: "assistant" }, "between"),
-        message("ok", { inputIntent: "steer", attachments: picture(600) as never }, "wide"),
-        message("Read it.", { role: "assistant" }, "after"),
-        message("", { inputIntent: "steer", attachments: picture(60) as never }, "narrow-only"),
-        message("Read that.", { role: "assistant" }, "last"),
-        message(
-          "a message long enough to hold the tab beside the picture",
-          { inputIntent: "steer", attachments: picture(60) as never },
-          "narrow-long",
-        ),
-      ]}
-    />,
-  );
-  const tabs = () => [
-    ...screen.container.querySelectorAll<HTMLElement>('[data-user-message-intent="steer"]'),
-  ];
-  await vi.waitFor(() =>
-    expect(tabs().map((element) => element.dataset.tabSide)).toEqual([
-      "start",
-      "end",
-      undefined,
-      "start",
-    ]),
-  );
-  const [narrow, wide, , long] = tabs();
-  // Beside the tab the picture stays right above the text; without room it moves over the tab.
-  const gapUnderPicture = (tab: HTMLElement) => {
-    const text = tab.closest("[data-user-message-bubble]")!;
-    const above = text.previousElementSibling!;
-    return text.getBoundingClientRect().top - above.getBoundingClientRect().bottom;
-  };
-  await vi.waitFor(() => expect(gapUnderPicture(long!)).toBeLessThan(8));
-  expect(gapUnderPicture(narrow!)).toBeGreaterThan(24);
-  expect(narrow!.parentElement!.matches("[data-user-message-bubble]")).toBe(true);
-  expect(wide!.parentElement!.querySelector("img")).not.toBeNull();
+  const status = screen.container.querySelector<HTMLElement>('[data-user-message-intent="steer"]')!;
+  const row = status.closest<HTMLElement>("[data-timeline-row-id]")!;
+  const bubble = row.querySelector<HTMLElement>("[data-user-message-bubble]")!;
+  const copy = [...row.querySelectorAll("button")].at(-1)!;
+  expect(status.textContent).toBe("Steer");
+  expect(bubble.contains(status)).toBe(false);
+  const statusBox = status.getBoundingClientRect();
+  const copyBox = copy.getBoundingClientRect();
+  expect(statusBox.top).toBeGreaterThan(bubble.getBoundingClientRect().bottom);
+  expect(copyBox.top).toBeLessThan(statusBox.bottom);
+  expect(copyBox.bottom).toBeGreaterThan(statusBox.top);
+  expect(copyBox.right).toBeLessThanOrEqual(statusBox.left);
 });
 
 it("renders lone in-progress tools on settled failed turns in WorkGroupSection", async () => {

@@ -85,6 +85,7 @@ import {
   useOrchestrationCommand,
 } from "../../state/use-orchestration-command";
 import { childInputNowItem, goalNowItem, runStopNowItem } from "./ThreadActivityBanners";
+import { markMessageSent } from "./sentMessagePop";
 import { useForceStopThread } from "./useForceStopThread";
 import { useAtomValue } from "@effect/atom-react";
 import type { RunStopPresentation } from "@t3tools/client-runtime/state/thread-execution";
@@ -611,6 +612,7 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
     sendInFlightRef.current = true;
     beginLocalDispatch();
     setThreadError(threadId, null);
+    markMessageSent(messageId);
     setOptimisticUserMessages((messages) => [
       ...messages,
       {

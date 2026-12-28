@@ -12,7 +12,10 @@ import {
   worktreeSetupAgentStarted,
   worktreeSetupSettledTurn,
 } from "@t3tools/client-runtime/worktree-setup";
-import { resolveUserMessagePresentation } from "@t3tools/client-runtime/user-message";
+import {
+  resolveUserMessageDelivery,
+  resolveUserMessagePresentation,
+} from "@t3tools/client-runtime/user-message";
 import {
   isLiveSubagentTurnItem,
   countLiveSubagentTurnItems,
@@ -734,6 +737,8 @@ type MessagesTimelineRowContent =
       createdAt: string;
       message: ChatMessage;
       projectedItem?: OrchestrationV2ProjectedTurnItem;
+      /** Sent from here, and not echoed by the server yet. */
+      optimistic?: true;
       showAssistantMeta: boolean;
       /** The footer moved to an assistant-meta row below this run's trailing rows. */
       assistantMetaBelow?: boolean;
@@ -745,8 +750,10 @@ type MessagesTimelineRowContent =
       groupedWithNext?: boolean;
       /** Another of your messages sits directly above, so the joined corners tighten. */
       groupedWithPrevious?: boolean;
-      /** Set when the message above is a steer too, so the label shows once. */
-      continuesSteer?: boolean;
+      /** Set when the message below is a steer too, so the label shows once, under the last. */
+      steerContinues?: boolean;
+      /** A status label sits between this message and the grouped one above, so they do not touch. */
+      labelAbove?: boolean;
     }
   | {
       kind: "assistant-meta";
@@ -3244,6 +3251,7 @@ export function deriveMessagesTimelineRows(
       ...(timelineEntry.projectedItem === undefined
         ? {}
         : { projectedItem: timelineEntry.projectedItem }),
+      ...(timelineEntry.optimistic ? { optimistic: true as const } : {}),
       showAssistantMeta,
       suppressEmptyResponse:
         timelineEntry.message.role === "assistant" &&
@@ -3413,12 +3421,20 @@ export function deriveMessagesTimelineRows(
     }
     if (!timelineRowIsOwnUserMessage(row)) return row;
     const previous = result[index - 1];
-    const groupedWithNext = timelineRowIsOwnUserMessage(result[index + 1]);
+    const next = result[index + 1];
+    const groupedWithNext = timelineRowIsOwnUserMessage(next);
     const groupedWithPrevious = timelineRowIsOwnUserMessage(previous);
-    const continuesSteer =
-      groupedWithPrevious && messageIsSteer(row.message) && messageIsSteer(previous.message);
+    const steerContinues =
+      groupedWithNext && messageIsSteer(row.message) && messageIsSteer(next.message);
     if (!groupedWithNext && !groupedWithPrevious) return row;
-    return { ...row, groupedWithNext, groupedWithPrevious, continuesSteer };
+    const labelAbove =
+      groupedWithPrevious &&
+      resolveUserMessageDelivery({
+        intent: previous.message.inputIntent,
+        status: previous.projectedItem?.item.status,
+        continuesSteer: messageIsSteer(previous.message) && messageIsSteer(row.message),
+      }) !== null;
+    return { ...row, groupedWithNext, groupedWithPrevious, steerContinues, labelAbove };
   });
 }
 
@@ -4011,6 +4027,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
       return (
         a.message === bm.message &&
         a.projectedItem === bm.projectedItem &&
+        a.optimistic === bm.optimistic &&
         a.showAssistantMeta === bm.showAssistantMeta &&
         a.assistantMetaBelow === bm.assistantMetaBelow &&
         a.suppressEmptyResponse === bm.suppressEmptyResponse &&
@@ -4019,7 +4036,8 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.revertTurnCount === bm.revertTurnCount &&
         a.groupedWithNext === bm.groupedWithNext &&
         a.groupedWithPrevious === bm.groupedWithPrevious &&
-        a.continuesSteer === bm.continuesSteer
+        a.steerContinues === bm.steerContinues &&
+        a.labelAbove === bm.labelAbove
       );
     }
   }

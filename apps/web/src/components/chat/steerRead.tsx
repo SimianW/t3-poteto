@@ -1,45 +1,49 @@
 import type { resolveUserMessageDelivery } from "@t3tools/client-runtime/user-message";
-import type { MessageId } from "@t3tools/contracts/baseSchemas";
 import { useGT } from "gt-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { Redo2Icon } from "lucide-react";
+import { useState } from "react";
 
 import { AnimatedWidth } from "~/components/AnimatedWidth";
 import { cn } from "~/lib/utils";
 
 type DeliveryState = NonNullable<ReturnType<typeof resolveUserMessageDelivery>>["state"];
 
-/** Narrows a steer's bubble from the room its longer label needed, when the agent reads it. */
-export function useNarrowWhenRead(messageId: MessageId, state: DeliveryState | undefined) {
-  const bubbleRef = useRef<HTMLDivElement>(null);
-  const shownRef = useRef({ messageId, state });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the bubble and starts its animation before the new width paints
-  useLayoutEffect(() => {
-    const shown = shownRef.current;
-    shownRef.current = { messageId, state };
-    const bubble = bubbleRef.current;
-    if (
-      !bubble ||
-      shown.messageId !== messageId ||
-      shown.state !== "unread" ||
-      state !== "delivered" ||
-      bubble.ownerDocument.defaultView?.matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      return;
-    const width = bubble.getBoundingClientRect().width;
-    // The pending bubble's min-w-62.
-    bubble.style.minWidth = "15.5rem";
-    const pendingWidth = bubble.getBoundingClientRect().width;
-    bubble.style.minWidth = "";
-    if (pendingWidth === width) return;
-    bubble.animate(
-      { width: [`${pendingWidth}px`, `${width}px`], minWidth: ["0px", "0px"] },
-      { duration: 260, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
-    );
-  }, [messageId, state]);
-  return bubbleRef;
+/** Redo2Icon's line, mirrored as it is there, as two strokes from tail to head until it is drawn. */
+function DrawnArrow() {
+  const [drawn, setDrawn] = useState(false);
+  if (drawn) return <Redo2Icon aria-hidden className="size-3" />;
+  // The gap outlasts the path, so the next dash's round cap never shows at its end.
+  const stroke = { pathLength: 12, strokeDasharray: "12 24" };
+  return (
+    <svg
+      aria-hidden
+      className="size-3"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.25}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path
+        {...stroke}
+        d="M8.5 14H5a4 4 0 1 1 0-8h9.5"
+        className="motion-safe:animate-steer-shaft motion-reduce:animate-swap-in"
+      />
+      <path
+        {...stroke}
+        d="M10.5 10.25 14.75 6 10.5 1.75"
+        className="motion-safe:animate-steer-head motion-reduce:animate-swap-in"
+        onAnimationEnd={() => setDrawn(true)}
+      />
+    </svg>
+  );
 }
 
-/** What a steer's tab says. The words crossfade while it narrows, once the agent reads the steer. */
+/**
+ * A steer's arrow and status. Once the agent reads the steer, the arrow draws itself and the words
+ * crossfade as they narrow.
+ */
 export function SteerLabel({ state }: { state: DeliveryState }) {
   const gt = useGT();
   const [shown, setShown] = useState(state);
@@ -50,26 +54,29 @@ export function SteerLabel({ state }: { state: DeliveryState }) {
   }
   const waiting = gt`Steer, waiting to be read`;
   return (
-    <AnimatedWidth
-      className={cn(
-        "relative -my-0.5 leading-4",
-        motion === "none" ? "transition-none" : "duration-260 ease-settle",
-      )}
-    >
-      <span className={cn("block", motion === "fading" && "animate-fade-in")}>
-        {state === "unread"
-          ? waiting
-          : gt({ context: "noun, a message that steers the running turn" })`Steer`}
-      </span>
-      {motion === "fading" ? (
-        <span
-          aria-hidden
-          className="absolute start-0 top-0 animate-fade-out"
-          onAnimationEnd={() => setMotion("done")}
-        >
-          {waiting}
+    <>
+      {motion === "none" ? <Redo2Icon aria-hidden className="size-3" /> : <DrawnArrow />}
+      <AnimatedWidth
+        className={cn(
+          "relative -my-0.5 leading-4",
+          motion === "none" ? "transition-none" : "duration-260 ease-settle",
+        )}
+      >
+        <span className={cn("block", motion === "fading" && "animate-fade-in")}>
+          {state === "unread"
+            ? waiting
+            : gt({ context: "noun, a message that steers the running turn" })`Steer`}
         </span>
-      ) : null}
-    </AnimatedWidth>
+        {motion === "fading" ? (
+          <span
+            aria-hidden
+            className="absolute start-0 top-0 animate-fade-out"
+            onAnimationEnd={() => setMotion("done")}
+          >
+            {waiting}
+          </span>
+        ) : null}
+      </AnimatedWidth>
+    </>
   );
 }

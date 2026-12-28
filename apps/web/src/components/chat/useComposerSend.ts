@@ -126,6 +126,7 @@ import {
   referencedThreadContexts,
 } from "./composerSend.logic";
 import { withPotetoOff } from "./potetoMode";
+import { markMessageSent } from "./sentMessagePop";
 import { useMultipleModelSend } from "./useMultipleModelSend";
 import type { SideChatMessage } from "./useSideChat";
 import {
@@ -1583,6 +1584,7 @@ export function useComposerSend(input: ComposerSendInput) {
     // message is never shown, so tracking them would keep them alive past the thread.
     if (currentRouteThreadKeyRef.current === routeThreadKey) {
       optimisticBlobPreviews.track(optimisticMessage);
+      if (!shouldQueueBehindActiveRun) markMessageSent(messageIdForSend);
     } else {
       optimisticBlobPreviews.release(optimisticMessage);
     }
