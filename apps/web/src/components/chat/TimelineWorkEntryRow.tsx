@@ -680,6 +680,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     showWarningIndicator || showDestructiveRowStyle || workLogEntryIsToolLike(workEntry)
       ? "text-secondary-label"
       : "text-foreground/80";
+  const showsCommand =
+    workEntry.itemType === "command_execution" &&
+    !commandNotice &&
+    previewText.trim() === (workEntry.command ?? workEntryRawCommand(workEntry))?.trim();
   const threadLabel = isReasoning ? null : threadReadLabel(previewText, workEntry, threadTarget, m);
   const accessiblePreview = [threadLabel?.text ?? previewText, answerPreview]
     .filter(Boolean)
@@ -769,6 +773,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
                     : "truncate",
                 selectableLabel && "select-text!",
                 headingClass,
+                showsCommand && "font-mono text-(length:--font-size-code,var(--text-xs))",
               )}
               dir={thoughtPreview === null ? undefined : thoughtPreviewDirection(thoughtPreview)}
             >

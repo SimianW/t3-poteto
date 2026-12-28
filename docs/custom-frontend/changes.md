@@ -4,6 +4,7 @@ The newest change first, one line each. These lines appear in the sidebar's upda
 who installed Better T3, so write what a person will notice, in a few plain words. Leave out changes
 nobody sees. Don't reword a line once it is published: it would show up as new again.
 
+- Commands the agent ran show in the code font
 - Both thread menus use the same names and order
 - The GitHub calendar opens from an icon, so more chats fit
 - The Poteto mark draws itself in when the mode turns on
