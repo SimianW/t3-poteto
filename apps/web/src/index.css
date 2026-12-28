@@ -238,10 +238,11 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --text-5xs: 0.4375rem;
   --text-5xs--line-height: 1;
   /* Motion. drawer is the decelerating curve for surfaces that slide or pop in
-     (composer context, pills). */
+     (composer context, pills). settle is the status pill's, for a box that changes size in place. */
   --inset-shadow-control-highlight: 0 1px rgb(255 255 255 / 16%);
   --inset-shadow-control-pressed: 0 1px rgb(0 0 0 / 8%);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
   /* The composer's elevation: a soft drop pulled in under the surface, shared
      by the composer, its context strip and attached banners. */
   --shadow-composer: 0 1px 2px rgb(0 0 0 / 5%);
@@ -283,6 +284,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --animate-step-in: step-in 180ms ease-out;
   --animate-step-ping: step-ping 520ms ease-out;
   --animate-check-draw: check-draw 200ms ease-out;
+  --animate-fade-in: fade-in 150ms ease-out;
+  --animate-fade-out: fade-in 150ms ease-in reverse forwards;
   /* The voice level's bars grow in once when its capsule appears. */
   --animate-voice-level-in: voice-level-in 240ms ease-out;
   --color-warning-foreground: var(--warning-foreground);
@@ -420,6 +423,11 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   @keyframes check-draw {
     from {
       stroke-dashoffset: 12;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
     }
   }
   @keyframes voice-level-in {
@@ -3065,10 +3073,30 @@ code {
   /* Mixed from the text, not the bubble: a theme's bubble can sit right on the background, and a
      fill fainter than that left the message with no card at all. */
   background: color-mix(in srgb, var(--foreground) 3.5%, var(--background));
-  border: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+  &:not([data-user-message-bubble]) {
+    border: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+  }
+  /* An outline, over any border a theme gives the bubble, so nothing in it moves once it is read. */
   &[data-user-message-bubble] {
     background: color-mix(in srgb, var(--foreground) 3.5%, var(--background)) !important;
-    border: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent) !important;
+    border-color: transparent !important;
+    outline: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+    outline-offset: -1px;
+  }
+}
+
+/* A steer the agent has read eases out of its pending look. These are transitions because
+   !important, above and in themes, beats animations. */
+.message-read,
+.message-read .user-message-markdown,
+.message-read .user-message-markdown code {
+  transition: 240ms ease;
+  transition-property: background-color, border-color, color, outline-color;
+}
+@media (forced-colors: none) {
+  .message-read {
+    outline: 1px solid transparent;
+    outline-offset: -1px;
   }
 }
 
@@ -3097,6 +3125,9 @@ code {
 }
 [data-user-message-bubble] > .steer-tab {
   bottom: calc(100% + 1px);
+}
+.message-pending > .steer-tab {
+  bottom: calc(100% + var(--message-border-width, 0px));
 }
 
 @keyframes trace-cell {

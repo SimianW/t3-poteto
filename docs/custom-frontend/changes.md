@@ -4,6 +4,7 @@ The newest change first, one line each. These lines appear in the sidebar's upda
 who installed Better T3, so write what a person will notice, in a few plain words. Leave out changes
 nobody sees. Don't reword a line once it is published: it would show up as new again.
 
+- A steer fills in when the agent reads it
 - Click the Poteto mark in the composer to turn the mode off
 - The composer shows when Poteto mode is on
 - Responses show their speed in tokens per second

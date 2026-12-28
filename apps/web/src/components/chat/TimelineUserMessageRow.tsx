@@ -57,6 +57,7 @@ import {
   LinkIcon,
 } from "lucide-react";
 import { Button } from "../ui/button";
+import { SteerLabel, useNarrowWhenRead } from "./steerRead";
 import { TimelineSystemDivider } from "./TimelineSystemDivider";
 import { FreshSessionRow, ModelSwitchRow, useModelSwitchNote } from "./V2LifecycleRow";
 import { switchesModelOrAccount } from "./V2LifecycleRow.logic";
@@ -877,6 +878,7 @@ function UserTimelineRow({
       );
     });
   };
+  const bubbleRef = useNarrowWhenRead(row.message.id, delivery?.state);
   const standaloneMedia = mediaOnly || mediaAboveText;
   // A lone image or video keeps its own shape; a 4:3 frame letterboxes or crops wide clips.
   const loneImage = standaloneMedia && userVideos.length === 0 && regularImages.length === 1;
@@ -1304,7 +1306,8 @@ function UserTimelineRow({
         </div>
       ) : null}
       <div
-        ref={withoutBubble ? trackTabHost : undefined}
+        // Beside a picture or file, the bubble's width decides where the tab sits.
+        ref={withoutBubble ? trackTabHost : blockAboveBubble ? undefined : bubbleRef}
         className={cn(
           "relative min-w-0 max-w-[80%] rounded-2xl text-message-foreground",
           (blockAboveBubble || row.groupedWithPrevious) &&
@@ -1317,7 +1320,9 @@ function UserTimelineRow({
             : !mediaOnly &&
                 !fileCardsOnly &&
                 !audioOnly &&
-                (delivery?.state === "unread" ? "message-pending" : "bg-message"),
+                (delivery?.state === "unread"
+                  ? "message-pending"
+                  : cn("bg-message", isSteer && "message-read")),
           !folded && !mediaOnly && !fileCardsOnly && !audioOnly && "p-3",
           tabOnBubble && blockAboveBubble && !tabFitsBesideBlock && "mt-7.5",
           // Room for the tab on a one-word message.
@@ -1575,9 +1580,7 @@ function UserMessageDeliveryMarker({
       }
     >
       <Redo2Icon aria-hidden="true" className="size-3" />
-      {unread
-        ? gt`Steer, waiting to be read`
-        : gt({ context: "noun, a message that steers the running turn" })`Steer`}
+      <SteerLabel key={row.message.id} state={delivery.state} />
       {problem}
     </SharedTooltipTrigger>
   );

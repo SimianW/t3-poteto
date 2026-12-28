@@ -179,7 +179,7 @@ const HORIZON_CSS = `
 }
 [data-chat-composer-form] button[type="submit"]:hover { background: var(--app-theme-message-action-hover) !important; }
 
-[data-user-message-bubble] { background: var(--horizon-bubble) !important; border: 1px solid var(--horizon-bubble-line); }
+[data-user-message-bubble] { background: var(--horizon-bubble) !important; border: 1px solid var(--horizon-bubble-line); --message-border-width: 1px; }
 [data-thread-details-card] { border-color: var(--horizon-card-line) !important; }
 [data-slot="menu-popup"], [data-slot="popover-popup"]:not([data-workspace-area="details"]), [data-slot="dialog-popup"] {
   background: var(--app-theme-surface-raised) !important;
