@@ -95,6 +95,7 @@ import { resolveT3McpToolDefinition } from "@t3tools/shared/t3McpToolPresentatio
 import { deriveUpdateSections, updateGroupId, updateHeadline } from "./updateSections";
 import type { TimelineUpdate, UpdateSection } from "./updateSections";
 import { compactDynamicToolOutput } from "@t3tools/shared/toolOutput";
+import { htmlRenderVersions } from "@t3tools/client-runtime/html-render-versions";
 import { htmlRenderReferencesEqual, type HtmlRenderReference } from "@t3tools/shared/htmlRender";
 import { mcpAppReferencesEqual, type McpAppReference } from "@t3tools/shared/mcpApp";
 import { formatWholeSecondsDuration } from "@t3tools/shared/orchestrationTimingCopy";
@@ -788,6 +789,9 @@ type MessagesTimelineRowContent =
       id: string;
       createdAt: string;
       htmlRender: HtmlRenderReference;
+      /** The version shown. The row keeps its first version's id and place. */
+      itemId: string;
+      updatedAt: string | null;
     }
   | {
       kind: "sent-message";
@@ -2141,6 +2145,18 @@ function runningSubagentsAtRunTail(entries: ReadonlyArray<TimelineEntry>, runId:
   return countLiveSubagentTurnItems(items);
 }
 
+function timelineHtmlRenderVersions(entries: ReadonlyArray<TimelineEntry>) {
+  return htmlRenderVersions(
+    entries.filter((entry) => entry.kind === "html-render"),
+    (entry) => entry.htmlRender.title,
+  );
+}
+
+function withoutHtmlRenderUpdates(entries: ReadonlyArray<TimelineEntry>) {
+  const { updateIds } = timelineHtmlRenderVersions(entries);
+  return updateIds.size === 0 ? entries : entries.filter((entry) => !updateIds.has(entry.id));
+}
+
 function timelineRowEntries(
   input: Pick<
     MessagesTimelineRowsInput,
@@ -2154,7 +2170,7 @@ function timelineRowEntries(
   >,
 ) {
   const visibility = input.toolCallVisibility ?? "showAll";
-  const entries = withoutSupersededBlankReplies(input.timelineEntries);
+  const entries = withoutHtmlRenderUpdates(withoutSupersededBlankReplies(input.timelineEntries));
   let shown = entries;
   if (visibility === "zen") {
     const answering = input.isWorking && input.latestRun?.turnEnded !== true;
@@ -2279,8 +2295,10 @@ export function deriveMessagesTimelineRows(
     };
   }
   const timelineEntries = timelineRowEntries(input);
+  const { newestByFirstId: newestHtmlRenders } = timelineHtmlRenderVersions(input.timelineEntries);
+  // An update shows in an earlier run, but still answers its own, so its empty reply stays hidden.
   const embeddedResultRunIds = new Set<RunId>();
-  for (const entry of timelineEntries) {
+  for (const entry of input.timelineEntries) {
     if ((entry.kind === "html-render" || entry.kind === "mcp-app") && entry.runId !== null) {
       embeddedResultRunIds.add(entry.runId);
     }
@@ -3124,12 +3142,15 @@ export function deriveMessagesTimelineRows(
     }
 
     if (timelineEntry.kind === "html-render") {
+      const update = newestHtmlRenders.get(timelineEntry.id);
       nextRows.push({
         kind: "html-render",
         id: timelineEntry.id,
+        itemId: update?.id ?? timelineEntry.id,
+        updatedAt: update?.createdAt ?? null,
         historyEndOrdinal: timelineEntry.historyOrdinal,
         createdAt: timelineEntry.createdAt,
-        htmlRender: timelineEntry.htmlRender,
+        htmlRender: (update ?? timelineEntry).htmlRender,
       });
       continue;
     }
@@ -3951,7 +3972,12 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
     case "html-render": {
       // Tool updates rebuild entries; preserve frames for unchanged pages.
       const bh = b as typeof a;
-      return a.createdAt === bh.createdAt && htmlRenderReferencesEqual(a.htmlRender, bh.htmlRender);
+      return (
+        a.createdAt === bh.createdAt &&
+        a.itemId === bh.itemId &&
+        a.updatedAt === bh.updatedAt &&
+        htmlRenderReferencesEqual(a.htmlRender, bh.htmlRender)
+      );
     }
 
     case "sent-message": {

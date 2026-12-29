@@ -126,6 +126,14 @@ export function resolveCitationPhase(input: {
         candidate.id === input.messageId),
   );
   if (row) return { _tag: "ready", rowId: row.id };
+  if (source.kind === "html-render") {
+    // A quote from an update leads to the visual it updated.
+    const { title } = source.htmlRender;
+    const visual = input.rows.find(
+      (candidate) => candidate.kind === "html-render" && candidate.htmlRender.title === title,
+    );
+    if (visual) return { _tag: "ready", rowId: visual.id };
+  }
   return { _tag: "expanding" };
 }
 

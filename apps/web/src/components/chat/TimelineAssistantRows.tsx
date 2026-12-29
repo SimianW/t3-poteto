@@ -15,7 +15,7 @@ import {
   agentGitDirectories,
   agentWorkingDirectories,
 } from "@t3tools/client-runtime/workspace-basename-lookup";
-import { T, useGT, useMessages } from "gt-react";
+import { T, useGT, useMessages, Var } from "gt-react";
 import { use, useState } from "react";
 import { type ChatMessage } from "../../types";
 import ChatMarkdown from "../ChatMarkdown";
@@ -25,7 +25,7 @@ import { responseContextRecord } from "~/lib/composerContextRecords";
 import { Button } from "../ui/button";
 import { ProposedPlanCard } from "./ProposedPlanCard";
 import { ThreadFindTimelineContext } from "./ThreadFindProvider";
-import { HtmlRenderFrame } from "./HtmlRenderFrame";
+import { LiveHtmlRenderFrame } from "./HtmlRenderFrame";
 import { McpAppFrame } from "./McpAppFrame";
 import { readResponseSubagents, useAssistantMessageText } from "../../state/entities";
 import { MessageCopyButton } from "./MessageCopyButton";
@@ -477,38 +477,57 @@ export function HtmlRenderTimelineRow({
   row: Extract<TimelineRow, { kind: "html-render" }>;
 }) {
   const ctx = use(TimelineRowCtx);
-  const active = use(ThreadFindTimelineContext)?.activeFindMatch?.entryId === row.id;
+  const activeEntryId = use(ThreadFindTimelineContext)?.activeFindMatch?.entryId;
+  const active = activeEntryId === row.itemId || activeEntryId === row.id;
   const { onAppFullscreenChange } = ctx;
   const onFullscreenChange = (fullscreen: boolean) => onAppFullscreenChange(row.id, fullscreen);
   const { threadRef } = ctx;
+  const m = useMessages();
+  const updatedAt =
+    row.updatedAt !== null
+      ? formatDayAwareTimestamp(row.updatedAt, ctx.timestampFormat, undefined, undefined, m)
+      : null;
+  const updatedLabel =
+    updatedAt === null ? null : (
+      <p className="pt-1 text-muted-foreground text-xs tabular-nums">
+        <T>
+          Updated <Var>{updatedAt}</Var>
+        </T>
+      </p>
+    );
   const selectionAction = (action: typeof ctx.onCiteAssistantText) =>
     threadRef && action
-      ? (text: string) => action(htmlRenderCitation(threadRef, row.id, text))
+      ? (text: string) => action(htmlRenderCitation(threadRef, row.itemId, text))
       : undefined;
 
   if (ctx.renderHtmlRender) {
-    return <div className="min-w-0 px-1">{ctx.renderHtmlRender(row)}</div>;
+    return (
+      <div className="min-w-0 px-1">
+        {ctx.renderHtmlRender(row)}
+        {updatedLabel}
+      </div>
+    );
   }
   return (
     <div className="html-preview-lane relative min-w-0 px-1">
       <AssistantCitationSource
-        messageId={MessageId.make(row.id)}
+        messageId={MessageId.make(row.itemId)}
         itemKey={row.id}
         {...(ctx.threadRef ? { threadRef: ctx.threadRef } : {})}
         request={ctx.citationRequest}
         listRef={ctx.listRef}
         textInFrame
       >
-        <HtmlRenderFrame
+        <LiveHtmlRenderFrame
           onCite={selectionAction(ctx.onCiteAssistantText)}
           onAskInSideChat={selectionAction(ctx.onAskAssistantTextInSideChat)}
-          key={row.htmlRender.attachmentId}
           environmentId={ctx.activeThreadEnvironmentId}
           htmlRender={row.htmlRender}
           threadRef={ctx.threadRef ?? undefined}
           onFullscreenChange={onFullscreenChange}
         />
       </AssistantCitationSource>
+      {updatedLabel}
       {/* The highlight observer needs a data-thread-find-text node to notice this row mounting. */}
       <span
         aria-hidden

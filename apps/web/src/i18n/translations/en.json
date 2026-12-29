@@ -4866,6 +4866,7 @@
   "f6958f38dc87c712": "Fork from this response",
   "20d8ef4d7f7ba02e": "Approximate, because time spent writing tool calls counts as tool time.",
   "72f8e14b1246d224": "Reply to this response",
+  "960c52b8d97eea57": ["Updated ", { "i": 1, "v": "v" }],
   "b4d65967585aebbc": ["Jump to message: ", ["text"]],
   "2e428efbedf8ca48": "Previous turn",
   "97997b64983b4f64": "Next turn",

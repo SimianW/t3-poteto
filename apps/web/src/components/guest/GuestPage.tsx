@@ -467,7 +467,12 @@ function GuestThread({
   const hostImageUrl = useStableCallback((path: string) => guestMediaUrl(shareId, path));
   const renderHtmlRender = useStableCallback(
     (row: Extract<TimelineRow, { kind: "html-render" }>) => (
-      <GuestHtmlRender itemId={row.id} reference={row.htmlRender} shareId={shareId} />
+      <GuestHtmlRender
+        key={row.itemId}
+        itemId={row.itemId}
+        reference={row.htmlRender}
+        shareId={shareId}
+      />
     ),
   );
   return (

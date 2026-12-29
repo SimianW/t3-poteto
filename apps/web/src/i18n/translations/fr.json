@@ -5391,6 +5391,7 @@
   "f6958f38dc87c712": "Créer un fork depuis cette réponse",
   "20d8ef4d7f7ba02e": "Valeur approximative, car le temps passé à écrire les appels d’outils compte comme du temps d’outil.",
   "72f8e14b1246d224": "Répondre à cette réponse",
+  "960c52b8d97eea57": ["Mis à jour : ", { "i": 1, "v": "v" }],
   "b4d65967585aebbc": ["Aller au message : ", ["text"]],
   "2e428efbedf8ca48": "Tour précédent",
   "97997b64983b4f64": "Tour suivant",

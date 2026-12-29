@@ -57,14 +57,49 @@ function ExpandedHtmlRender(
   );
 }
 
-export function HtmlRenderFrame(props: {
+interface HtmlRenderFrameProps {
   readonly onAskInSideChat?: ((text: string) => boolean) | undefined;
   readonly onCite?: ((text: string) => boolean) | undefined;
   readonly environmentId: EnvironmentId;
   readonly htmlRender: HtmlRenderReference;
   readonly threadRef: ScopedThreadRef | undefined;
   readonly onFullscreenChange?: (fullscreen: boolean) => void;
-}) {
+}
+
+/** Keeps the page on show until an update has painted, and while the reader has it full screen. */
+export function LiveHtmlRenderFrame(props: HtmlRenderFrameProps) {
+  const { htmlRender, onFullscreenChange } = props;
+  const [shown, setShown] = useState(htmlRender);
+  const [paintedId, setPaintedId] = useState<string | null>(null);
+  const [fullscreen, setFullscreen] = useState(false);
+  const updating = shown.attachmentId !== htmlRender.attachmentId;
+  if (updating && paintedId === htmlRender.attachmentId && !fullscreen) setShown(htmlRender);
+  return (
+    <div className="relative">
+      {(updating ? [shown, htmlRender] : [htmlRender]).map((version, index) => (
+        <div
+          key={version.attachmentId}
+          inert={index > 0}
+          className={
+            index > 0 ? "pointer-events-none absolute inset-x-0 top-0 opacity-0" : undefined
+          }
+        >
+          <HtmlRenderFrame
+            {...props}
+            htmlRender={version}
+            onPainted={() => setPaintedId(version.attachmentId)}
+            onFullscreenChange={(next) => {
+              setFullscreen(next);
+              onFullscreenChange?.(next);
+            }}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function HtmlRenderFrame(props: HtmlRenderFrameProps & { readonly onPainted: () => void }) {
   const gt = useGT();
   const { attachmentId, title } = props.htmlRender;
   const [width, setWidth] = useState(HTML_RENDER_COLUMN_WIDTH);
@@ -122,9 +157,13 @@ export function HtmlRenderFrame(props: {
             className="block size-full"
             containScroll
             awaitingHeight={knownHeight === undefined}
-            onLoad={() => setPainted(true)}
+            onLoad={() => {
+              setPainted(true);
+              props.onPainted();
+            }}
             onContentHeight={(displayHeight, measured) => {
               setPainted(true);
+              props.onPainted();
               // A held page asks for more than it gets, so its height would reopen it taller.
               const held = displayHeight < clampHtmlRenderFitHeight(measured.height);
               // Older published pages only send a height.

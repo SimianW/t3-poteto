@@ -5360,6 +5360,7 @@
   "f6958f38dc87c712": "Bifurcar desde esta respuesta",
   "20d8ef4d7f7ba02e": "Valor aproximado, porque el tiempo dedicado a escribir llamadas a herramientas cuenta como tiempo de herramientas.",
   "72f8e14b1246d224": "Responder a esta respuesta",
+  "960c52b8d97eea57": ["Actualizado: ", { "i": 1, "v": "v" }],
   "b4d65967585aebbc": ["Ir al mensaje: ", ["text"]],
   "2e428efbedf8ca48": "Turno anterior",
   "97997b64983b4f64": "Turno siguiente",

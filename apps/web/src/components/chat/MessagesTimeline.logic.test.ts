@@ -41,6 +41,36 @@ import {
 } from "./MessagesTimeline.logic";
 
 describe("deriveMessagesTimelineRows", () => {
+  it("updates an HTML render in place when a later one has its title", () => {
+    const render = (id: string, title: string, minute: number): TimelineEntry => ({
+      id,
+      kind: "html-render",
+      createdAt: `2026-01-01T00:0${minute}:00.000Z`,
+      runId: RunId.make(`run-${id}`),
+      htmlRender: { attachmentId: `page-${id}`, title, height: 200 },
+    });
+    const rows = deriveMessagesTimelineRows({
+      timelineEntries: [
+        render("queue-1", "PR queue", 1),
+        render("chart", "Chart", 2),
+        render("queue-2", "PR queue", 3),
+        render("queue-3", "PR queue", 4),
+      ],
+      isWorking: false,
+      activeTurnStartedAt: null,
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+    });
+    expect(
+      rows.flatMap((row) =>
+        row.kind === "html-render" ? [[row.id, row.itemId, row.updatedAt]] : [],
+      ),
+    ).toEqual([
+      ["queue-1", "queue-3", "2026-01-01T00:04:00.000Z"],
+      ["chart", "chart", null],
+    ]);
+  });
+
   it.each(["waiting"] as const)(
     "groups approval and user-input requests with commands without expanding them when %s",
     (status) => {
