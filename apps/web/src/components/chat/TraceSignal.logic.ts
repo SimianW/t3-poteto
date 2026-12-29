@@ -67,7 +67,8 @@ const LIGHT_SCENES: ReadonlyArray<LightScene> = [
   { steps: [0, 1, 2, 7, 8, 3, 6, 5, 4], stepMs: 190 },
 ];
 
-const LIGHT_SAMPLE_MS = 50;
+// Each sample is one repaint, on the same beat as `trace-cell` in index.css.
+const LIGHT_SAMPLE_MS = 160;
 const LIGHT_RISE_MS = 260;
 const LIGHT_FALL_MS = 950;
 const LIGHT_LOW = 0.22;

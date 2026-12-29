@@ -3134,25 +3134,36 @@ code {
   }
 }
 
+/* One stop per 160ms, the delay between cells, so a whole grid changes at once and the screen
+   repaints 6 times a second, not 60. */
 @keyframes trace-cell {
-  0%,
-  100% {
-    opacity: 0.18;
+  0% {
+    opacity: 0.33;
   }
-  18% {
+  11.111% {
     opacity: 1;
   }
-  52% {
+  22.222% {
+    opacity: 0.89;
+  }
+  33.333% {
+    opacity: 0.54;
+  }
+  44.444% {
     opacity: 0.34;
   }
-  76% {
+  55.556% {
+    opacity: 0.29;
+  }
+  66.667%,
+  100% {
     opacity: 0.18;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   .trace-cell {
-    animation: trace-cell 1.44s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+    animation: trace-cell 1.44s step-end infinite;
     animation-play-state: var(--visible-animation-state, paused);
   }
 }

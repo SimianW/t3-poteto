@@ -78,7 +78,7 @@ function playBusy(svg: SVGSVGElement | null) {
   const { durationMs, levels } = (busy ??= busyLight());
   const animations = Array.from(svg.children, (cell, index) => {
     const animation = cell.animate(
-      { opacity: levels[index]! },
+      { opacity: levels[index]!, easing: "step-end" },
       { duration: durationMs, iterations: Infinity },
     );
     // Every grid shares one clock, so replacing the pill does not restart its light.
