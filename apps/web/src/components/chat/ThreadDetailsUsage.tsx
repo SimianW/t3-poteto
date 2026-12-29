@@ -625,6 +625,7 @@ export function UsageRow({
   tick = null,
   value,
   valueIcon = null,
+  textOnly = false,
   ariaValue = value,
   description = [],
   tooltip,
@@ -642,6 +643,8 @@ export function UsageRow({
   readonly tick?: number | null;
   readonly value: string;
   readonly valueIcon?: ReactNode;
+  /** Lays the label and value across all columns, so long text can't shorten the other rows' bars. */
+  readonly textOnly?: boolean;
   readonly ariaValue?: string;
   /** Tooltip details a screen reader reads after the value, as part of the row's name. */
   readonly description?: readonly string[];
@@ -687,24 +690,26 @@ export function UsageRow({
             </span>
           ) : null}
         </span>
-        <span
-          className={cn(
-            "flex min-w-0 items-center gap-1.5 font-medium text-foreground/80",
-            fill === null && "col-span-2",
-          )}
-        >
-          <span className="truncate">{label}</span>
-          {labelAddon}
-        </span>
-        {fill === null ? null : (
-          <span dir="ltr" className={cn("relative h-2 rounded-xs", limitValueColor(tone))}>
-            <UsageMeter fill={fill} mark={tick} track />
+        <span className={textOnly ? "col-span-3 flex min-w-0 justify-between gap-2.5" : "contents"}>
+          <span
+            className={cn(
+              "flex min-w-0 items-center gap-1.5 font-medium text-foreground/80",
+              fill === null && "col-span-2",
+            )}
+          >
+            <span className="truncate">{label}</span>
+            {labelAddon}
           </span>
-        )}
-        <span className="flex items-center justify-end gap-1 whitespace-nowrap tabular-nums">
-          <span className={cn("flex items-center gap-1 font-medium", limitValueColor(tone))}>
-            {valueIcon}
-            {value}
+          {fill === null ? null : (
+            <span dir="ltr" className={cn("relative h-2 rounded-xs", limitValueColor(tone))}>
+              <UsageMeter fill={fill} mark={tick} track />
+            </span>
+          )}
+          <span className="flex items-center justify-end gap-1 whitespace-nowrap tabular-nums">
+            <span className={cn("flex items-center gap-1 font-medium", limitValueColor(tone))}>
+              {valueIcon}
+              {value}
+            </span>
           </span>
         </span>
       </TooltipTrigger>

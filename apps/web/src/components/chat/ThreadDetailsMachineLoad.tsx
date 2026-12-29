@@ -271,6 +271,7 @@ export function ThreadDetailsMachineLoad({
                 ? gt({ context: "disk I/O wait time" })`High wait time`
                 : gt({ context: "disk I/O wait time" })`Elevated wait time`
             }
+            textOnly
             description={[ioDetail]}
             tooltip={ioDetail}
           />
