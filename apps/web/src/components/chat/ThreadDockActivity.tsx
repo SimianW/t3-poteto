@@ -9,7 +9,7 @@ import { workEntryIconName } from "@t3tools/client-runtime/work-log/entry-icon";
 import type { EnvironmentId, RunId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useGT, useMessages } from "gt-react";
-import { CheckIcon, CircleAlertIcon, FileDiffIcon, TerminalIcon } from "lucide-react";
+import { CheckIcon, CircleAlertIcon, FileDiffIcon, PinIcon, TerminalIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from "react";
 
 import { tickTextContent } from "~/lib/tickTextContent";
@@ -20,7 +20,6 @@ import { InlineButton } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Spinner } from "../ui/spinner";
 import { AgentElapsed } from "./AgentElapsed";
-import { useCloseOnOutsidePress } from "./StatusDockCard";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { liveWorkEntryLabel } from "./MessagesTimeline.logic";
 import { type ThreadDockStep, threadDockStep } from "./ThreadDockActivity.logic";
@@ -35,6 +34,7 @@ import { toSubagentElapsedInput } from "./threadSubagentsPanel.logic";
 import { TraceSignal } from "./TraceSignal";
 import { tracePattern } from "./TraceSignal.logic";
 import { formatWorkingTimerNow } from "./TimelineWorkGroupRows.logic";
+import { useStatusPill } from "./useStatusPill";
 
 /** What the thread is busy with, and what its latest run has made so far. */
 export interface ThreadDockActivity {
@@ -90,9 +90,9 @@ function Diff({ totals }: { totals: TurnChanges["totals"] }) {
 }
 
 /**
- * The working pill: what the agent does and for how long. A press opens the command it runs, the
- * files it changed and its agents. Waiting, it names what for. Once done, it sums the run up for a
- * moment.
+ * The working pill: what the agent does and for how long. Under a resting mouse, or after a press
+ * until the next one, it shows the command it runs, the files it changed and its agents. Waiting,
+ * it names what for. Once done, it sums the run up for a moment.
  */
 export function ThreadDockActivityFace({
   activity,
@@ -108,8 +108,6 @@ export function ThreadDockActivityFace({
   const gt = useGT();
   const m = useMessages();
   const ref = useRef<HTMLDivElement>(null);
-  const [toggled, setToggled] = useState(false);
-  const [closedWidth, setClosedWidth] = useState(0);
   const trigger = useSideThreadTrigger();
   const { agents, changes } = activity;
   const windowsHost = useAtomValue(
@@ -145,8 +143,7 @@ export function ThreadDockActivityFace({
     background !== null ||
     (activity.working && agents.length > 0) ||
     (done && agents.length > 0);
-  const open = toggled && detail;
-  useCloseOnOutsidePress(ref, open, () => setToggled(false));
+  const { open, pinned, closedWidth, toggle, hover } = useStatusPill(ref, detail);
 
   const runAgents = activity.working || done ? agents : [];
   const openThread = activity.onOpenThread;
@@ -184,6 +181,7 @@ export function ThreadDockActivityFace({
           : undefined
       }
       style={{ "--closed-width": `${closedWidth}px` } as CSSProperties}
+      {...hover}
     >
       {open ? (
         <div data-activity="details">
@@ -305,10 +303,7 @@ export function ThreadDockActivityFace({
           data-activity="main"
           disabled={!detail}
           aria-expanded={detail ? open : undefined}
-          onClick={() => {
-            if (!open) setClosedWidth(ref.current?.offsetWidth ?? 0);
-            setToggled(!open);
-          }}
+          onClick={toggle}
         >
           {!done ? (
             <TraceSignal
@@ -366,6 +361,11 @@ export function ThreadDockActivityFace({
             <InlineButton tone="muted" disabled={stop.stopDisabled} onClick={stop.onStop}>
               {stopLabel}
             </InlineButton>
+          </span>
+        ) : null}
+        {pinned ? (
+          <span data-dock-pin="" aria-hidden>
+            <PinIcon />
           </span>
         ) : null}
       </div>

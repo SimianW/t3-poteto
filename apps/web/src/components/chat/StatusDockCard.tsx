@@ -31,6 +31,15 @@ export function StatusDockPill({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
+/** Whether `target` is in the pill that holds `face`, or in a portal, where its tooltips render. */
+export function isInDock(face: Element | null, target: EventTarget | null) {
+  return (
+    target instanceof Element &&
+    (face?.closest('[data-activity="frame"]')?.contains(target) ||
+      target.closest("[data-base-ui-portal]") !== null)
+  );
+}
+
 /** Closes what was opened in the pill on a press anywhere outside it. */
 export function useCloseOnOutsidePress(
   ref: RefObject<HTMLElement | null>,
@@ -38,12 +47,7 @@ export function useCloseOnOutsidePress(
   close: () => void,
 ) {
   const onPress = useEffectEvent((event: PointerEvent) => {
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    if (ref.current?.closest('[data-activity="frame"]')?.contains(target)) return;
-    // Its own tooltips render in portals.
-    if (target.closest("[data-base-ui-portal]")) return;
-    close();
+    if (event.target instanceof Element && !isInDock(ref.current, event.target)) close();
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- listens for presses outside the open panel
   useEffect(() => {
@@ -56,7 +60,7 @@ export function useCloseOnOutsidePress(
 
 /** What an open pill or card shows over its bar. */
 const DOCK_BODY =
-  '[data-activity="details"], [data-dock-behind], [data-dock-card] > [data-slot="collapsible-panel"], [data-dock-stop]';
+  '[data-activity="details"], [data-dock-behind], [data-dock-card] > [data-slot="collapsible-panel"], [data-dock-stop], [data-dock-pin]';
 // Fast first, like the frame, so the content is gone before the edges cut into it.
 const DOCK_LEAVE = { duration: 170, easing: "cubic-bezier(0.2, 0.7, 0.3, 1)" };
 
@@ -82,9 +86,12 @@ function fadeOutBodies(
   ghost.append(...bodies.map((body) => body.cloneNode(true)));
   for (const element of ghost.querySelectorAll("[id]")) element.removeAttribute("id");
   frame.append(ghost);
-  // The closed bar can be wide enough to run under Stop.
-  const stop = ghost.querySelector<HTMLElement>(":scope > [data-dock-stop]");
-  if (stop && content.offsetWidth > size.width - 2 * stop.offsetWidth) stop.remove();
+  // The closed bar can be wide enough to run under Stop or the pin.
+  for (const side of ghost.querySelectorAll<HTMLElement>(
+    ":scope > :is([data-dock-stop], [data-dock-pin])",
+  )) {
+    if (content.offsetWidth > size.width - 2 * side.offsetWidth) side.remove();
+  }
   ghost.animate({ opacity: [1, 0] }, { ...DOCK_LEAVE, fill: "forwards" }).onfinish = () =>
     ghost.remove();
 }

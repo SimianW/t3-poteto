@@ -691,6 +691,22 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "status-pill-open-delay",
+    title: msg("Open status pill after"),
+    to: "/settings/chat",
+    searchTerms: [
+      msg("hover delay unfold expand working waiting watching pull request above composer"),
+    ],
+  },
+  {
+    id: "status-pill-close-delay",
+    title: msg("Close status pill after"),
+    to: "/settings/chat",
+    searchTerms: [
+      msg("hover delay fold collapse pin working waiting watching pull request above composer"),
+    ],
+  },
+  {
     id: "screen-reader-announcements",
     title: msg("Screen reader announcements"),
     to: "/settings/chat",

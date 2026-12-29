@@ -1,4 +1,5 @@
 import { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import * as DateTime from "effect/DateTime";
 import { type ComponentProps, useState } from "react";
 import { createPortal } from "react-dom";
@@ -6,8 +7,9 @@ import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import "~/index.css";
+import { __setClientSettingsForTests } from "~/hooks/useSettings";
 
-import { render } from "../../../test/render";
+import { act, fakeTimers, render } from "../../../test/render";
 import { type ComposerBannerStackItem, DockNotices } from "./ComposerBannerStack";
 import { ComposerSpeechStatus } from "./ComposerSpeechButton";
 import { ThreadStatusDock } from "./ThreadStatusDock";
@@ -316,4 +318,80 @@ it("a notice takes the pill, with what the agent waits on behind it and its labe
   await main.click();
   await expect.poll(() => frame.querySelector("[data-dock-ghost]")).toBeNull();
   expect(ghosts).toBeGreaterThan(0);
+});
+
+it("the pill opens under a resting mouse, and a press keeps it open until the next one", async () => {
+  const delay = 1000;
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    statusPillOpenDelayMs: delay,
+    statusPillCloseDelayMs: delay,
+  });
+  using _settings = {
+    [Symbol.dispose]: () => __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS),
+  };
+  await using screen = await render(
+    <div className="flex h-100 w-150 flex-col justify-between">
+      <button type="button">Elsewhere</button>
+      <ThreadStatusDock
+        environmentId={EnvironmentId.make("local")}
+        threadRef={null}
+        questionHostRef={() => {}}
+        noticeHostRef={() => {}}
+        speechHostRef={() => {}}
+        hasQuestion={false}
+        approvals={[]}
+        respondingRequestIds={[]}
+        canOperateThread
+        onRespondToApproval={async () => {}}
+        onOpenThread={() => {}}
+        activity={{
+          ...WORKING,
+          changes: {
+            rootFiles: [],
+            repositories: [],
+            totals: { count: 3, additions: 12, deletions: 4 },
+          },
+        }}
+        scroll={null}
+      />
+    </div>,
+  );
+  const pill = screen.getByRole("button", { name: "Working" });
+  const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
+  const row = screen.getByRole("button", { name: /3 files changed/ });
+  await userEvent.hover(elsewhere);
+  using _timers = fakeTimers();
+  const pass = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+
+  // Passing over it opens nothing.
+  await userEvent.hover(pill);
+  await pass(delay / 2);
+  await userEvent.hover(elsewhere);
+  await pass(delay);
+  await expect.element(pill).toHaveAttribute("aria-expanded", "false");
+
+  await userEvent.hover(pill);
+  await pass(delay);
+  await expect.element(row).toBeVisible();
+
+  // Coming back in time keeps it, also on what opened.
+  await userEvent.hover(elsewhere);
+  await userEvent.hover(row);
+  await pass(delay);
+  await expect.element(pill).toHaveAttribute("aria-expanded", "true");
+  await userEvent.hover(elsewhere);
+  await pass(delay);
+  await expect.element(pill).toHaveAttribute("aria-expanded", "false");
+
+  await userEvent.hover(pill);
+  await pass(delay);
+  await userEvent.click(pill);
+  await userEvent.hover(elsewhere);
+  await pass(delay);
+  await expect.element(pill).toHaveAttribute("aria-expanded", "true");
+
+  await userEvent.click(pill);
+  await pass(delay);
+  await expect.element(pill).toHaveAttribute("aria-expanded", "false");
 });

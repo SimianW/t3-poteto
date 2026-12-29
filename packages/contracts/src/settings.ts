@@ -186,6 +186,15 @@ export const PanelAnimationDurationMs = Schema.Int.check(
 export type PanelAnimationDurationMs = typeof PanelAnimationDurationMs.Type;
 const DEFAULT_PANEL_ANIMATION_DURATION_MS: PanelAnimationDurationMs = 0;
 
+export const MIN_STATUS_PILL_DELAY_MS = 0;
+export const MAX_STATUS_PILL_DELAY_MS = 1000;
+export const StatusPillDelayMs = Schema.Int.check(
+  Schema.isBetween({ minimum: MIN_STATUS_PILL_DELAY_MS, maximum: MAX_STATUS_PILL_DELAY_MS }),
+);
+export type StatusPillDelayMs = typeof StatusPillDelayMs.Type;
+const DEFAULT_STATUS_PILL_OPEN_DELAY_MS: StatusPillDelayMs = 400;
+const DEFAULT_STATUS_PILL_CLOSE_DELAY_MS: StatusPillDelayMs = 200;
+
 export const MIN_INTERFACE_FONT_SIZE = 12;
 export const MAX_INTERFACE_FONT_SIZE = 20;
 export const InterfaceFontSize = Schema.Int.check(
@@ -491,6 +500,12 @@ export const ClientSettingsSchema = Schema.Struct({
   // Zero avoids per-frame layout work from width/height transitions.
   panelAnimationDurationMs: PanelAnimationDurationMs.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_PANEL_ANIMATION_DURATION_MS)),
+  ),
+  statusPillOpenDelayMs: StatusPillDelayMs.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_STATUS_PILL_OPEN_DELAY_MS)),
+  ),
+  statusPillCloseDelayMs: StatusPillDelayMs.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_STATUS_PILL_CLOSE_DELAY_MS)),
   ),
   browserDefaultViewport: PreviewViewportSetting.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_BROWSER_VIEWPORT)),

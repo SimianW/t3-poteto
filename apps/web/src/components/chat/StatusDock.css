@@ -119,6 +119,22 @@
     inset-inline-end: 0;
   }
 }
+/* Says that a press keeps the pill open. It lies beside the label, so nothing moves for it. */
+[data-dock-pin] {
+  position: absolute;
+  bottom: 0;
+  inset-inline-start: 0;
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding-inline-start: 14px;
+  color: var(--muted-foreground);
+  pointer-events: none;
+  & > svg {
+    width: 12px;
+    height: 12px;
+  }
+}
 /* Dictation takes the pill from what the thread is doing, never from what waits for an answer. */
 [data-activity="inner"]:has([data-dock-speech])
   > :is([data-dock-face]:has([data-thread-status]), [data-dock-notice-host]) {
@@ -246,10 +262,10 @@
     flex: none;
     width: var(--arrow-half);
   }
-  & > * {
+  & > :not([data-dock-pin]) {
     translate: calc(-1 * var(--arrow-half));
   }
-  &:dir(rtl) > * {
+  &:dir(rtl) > :not([data-dock-pin]) {
     translate: var(--arrow-half);
   }
 }
@@ -264,6 +280,12 @@
 }
 :is([data-thread-status][data-expanded], [data-dock-card][data-open]) [data-activity="main"] {
   border-radius: 0;
+}
+/* Room for the pin on both sides, from the moment the pill opens. Stop brings its own. */
+[data-thread-status][data-expanded]
+  > [data-activity="summary"]:not(:has(> [data-dock-stop]))
+  > [data-activity="main"] {
+  padding-inline: 34px;
 }
 /* The hover fill reaches past the bar, so the frame gives it its edges and corners at every size. */
 button[data-activity="main"]::before,
@@ -284,7 +306,8 @@ button[data-activity="main"]::after {
   inset-block: -100vh 100%;
 }
 button[data-activity="main"]:enabled:hover::before,
-button[data-activity="main"]:not([aria-expanded="true"]):enabled:hover::after {
+button[data-activity="main"]:not([aria-expanded="true"]):enabled:hover::after,
+[data-activity="summary"]:has(> [data-dock-pin]) > button[data-activity="main"]::before {
   opacity: 1;
 }
 /* Under details, the bar takes the same inset fill as the rows above it, so no line parts them. */
@@ -402,16 +425,39 @@ button[data-activity="main"]:enabled,
 @keyframes activity-reveal {
   from {
     opacity: 0;
-    transform: translateY(2px);
+    transform: translateY(var(--reveal-from, 2px));
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-activity="main"],
   [data-activity="main"] > .truncate,
   [data-activity="step"],
-  [data-activity="details"],
   [data-dock-card] {
     animation: activity-reveal 180ms ease-out;
+  }
+  /* The details rise out of the bar, the nearest first. */
+  [data-activity="details"] > * {
+    --reveal-from: 8px;
+    animation: activity-reveal 300ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms backwards;
+    &:nth-last-child(1) {
+      animation-delay: 40ms;
+    }
+    &:nth-last-child(2) {
+      animation-delay: 90ms;
+    }
+  }
+  [data-dock-pin] {
+    --reveal-from: -3px;
+    animation: activity-reveal 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+/* A closed pill that can open leans toward the mouse at once, before it opens. A notice in the
+   frame keeps it still. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [data-activity="frame"]:not(:has([data-dock-notices])):has(
+      [data-thread-status] button[data-activity="main"][aria-expanded="false"]:hover
+    ) {
+    transform: scale(1.045);
   }
 }
 @media (prefers-reduced-motion: reduce) {

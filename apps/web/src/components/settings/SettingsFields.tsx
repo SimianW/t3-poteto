@@ -1,6 +1,6 @@
 import { DEFAULT_UNIFIED_SETTINGS, type ClientSettings } from "@t3tools/contracts/settings";
 import { T, useGT, useMessages, type Msg } from "gt-react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { CheckIcon } from "lucide-react";
 import { cn } from "../../lib/utils";
@@ -8,6 +8,7 @@ import { Badge } from "../ui/badge";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
 import { SettingResetButton, SettingsRow } from "./settingsLayout";
+import { SettingSlider } from "./SettingSlider";
 import { useSearchableSetting, type SettingsSearchItemId } from "./settingsSearch";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
 
@@ -64,6 +65,48 @@ export function DeviceSwitchRow({
           checked={checked}
           onCheckedChange={(next) => updateSettings({ [settingKey]: Boolean(next) })}
           aria-label={label ?? setting.title}
+        />
+      }
+    />
+  );
+}
+
+/** A slider for a number this device keeps. */
+export function DeviceSliderRow({
+  id,
+  settingKey,
+  description,
+  ...slider
+}: {
+  readonly id: SettingsSearchItemId;
+  readonly settingKey: ClientSettingKey<number>;
+  readonly description: ReactNode;
+} & Pick<ComponentProps<typeof SettingSlider>, "min" | "max" | "step" | "unit">) {
+  const gt = useGT();
+  const setting = useSearchableSetting()(id);
+  const value = useScopedSettings((settings) => settings[settingKey]);
+  const updateSettings = useUpdateScopedSettings();
+  const fallback = DEFAULT_UNIFIED_SETTINGS[settingKey];
+  return (
+    <SettingsRow
+      {...setting}
+      description={description}
+      devicePreference
+      resetAction={
+        value === fallback ? null : (
+          <SettingResetButton
+            ariaLabel={gt`Reset ${{ title: setting.title }} to default`}
+            onClick={() => updateSettings({ [settingKey]: fallback })}
+          />
+        )
+      }
+      control={
+        <SettingSlider
+          {...slider}
+          id={`${id}-slider`}
+          label={setting.title}
+          onChange={(next) => updateSettings({ [settingKey]: next })}
+          value={value}
         />
       }
     />

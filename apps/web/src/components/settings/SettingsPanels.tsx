@@ -25,7 +25,9 @@ import {
   DEFAULT_SERVER_SETTINGS,
   DEFAULT_UNIFIED_SETTINGS,
   MAX_SIDEBAR_AUTO_SETTLE_AFTER_DAYS,
+  MAX_STATUS_PILL_DELAY_MS,
   MIN_SIDEBAR_AUTO_SETTLE_AFTER_DAYS,
+  MIN_STATUS_PILL_DELAY_MS,
   ScreenReaderAnnouncements,
   ToolCallVisibility,
   type IdleCompactionMode,
@@ -129,7 +131,7 @@ import { nativeLanguageName, SYSTEM_LANGUAGE } from "@t3tools/client-runtime/loc
 import { SUPPORTED_LOCALES } from "../../i18n/locales";
 import { BackgroundActivitySettingsRow } from "./BackgroundActivitySettings";
 import { BrowserLinkTargetSetting, PullRequestLinksOpenInAppSetting } from "./IntegrationsSettings";
-import { DeviceSelectRow, DeviceSwitchRow } from "./SettingsFields";
+import { DeviceSelectRow, DeviceSliderRow, DeviceSwitchRow } from "./SettingsFields";
 import { ReviewGuideSettings, SourceControlWriterModelRow } from "./SourceControlWritingSettings";
 import { TelemetryExportSettings } from "./TelemetryExportSettings";
 import { MachineTextGenerators } from "./TextGeneratorsSettings";
@@ -576,6 +578,12 @@ function useSettingsRestore(onRestored?: () => void) {
     ...(settings.toolCallVisibility !== DEFAULT_UNIFIED_SETTINGS.toolCallVisibility
       ? [gt`Tool calls in chat`]
       : []),
+    ...(settings.statusPillOpenDelayMs !== DEFAULT_UNIFIED_SETTINGS.statusPillOpenDelayMs
+      ? [gt`Open status pill after`]
+      : []),
+    ...(settings.statusPillCloseDelayMs !== DEFAULT_UNIFIED_SETTINGS.statusPillCloseDelayMs
+      ? [gt`Close status pill after`]
+      : []),
     ...(settings.openThreadsAtLastUserMessage !==
     DEFAULT_UNIFIED_SETTINGS.openThreadsAtLastUserMessage
       ? [gt`Open threads at your last message`]
@@ -758,6 +766,8 @@ function useSettingsRestore(onRestored?: () => void) {
         sideThreadOpenTarget: DEFAULT_UNIFIED_SETTINGS.sideThreadOpenTarget,
         fileLinkOpenTarget: DEFAULT_UNIFIED_SETTINGS.fileLinkOpenTarget,
         toolCallVisibility: DEFAULT_UNIFIED_SETTINGS.toolCallVisibility,
+        statusPillOpenDelayMs: DEFAULT_UNIFIED_SETTINGS.statusPillOpenDelayMs,
+        statusPillCloseDelayMs: DEFAULT_UNIFIED_SETTINGS.statusPillCloseDelayMs,
         openThreadsAtLastUserMessage: DEFAULT_UNIFIED_SETTINGS.openThreadsAtLastUserMessage,
         screenReaderAnnouncements: DEFAULT_UNIFIED_SETTINGS.screenReaderAnnouncements,
         screenReaderWindowTitle: DEFAULT_UNIFIED_SETTINGS.screenReaderWindowTitle,
@@ -1164,6 +1174,24 @@ export function ChatSettingsPanel() {
           settingKey="toolCallVisibility"
           description={m(TOOL_CALL_VISIBILITY_DESCRIPTIONS[settings.toolCallVisibility])}
           options={TOOL_CALL_VISIBILITY_OPTIONS}
+        />
+        <DeviceSliderRow
+          id="status-pill-open-delay"
+          settingKey="statusPillOpenDelayMs"
+          description={gt`How long the pointer rests on the pill above the composer before it opens.`}
+          max={MAX_STATUS_PILL_DELAY_MS}
+          min={MIN_STATUS_PILL_DELAY_MS}
+          step={50}
+          unit=" ms"
+        />
+        <DeviceSliderRow
+          id="status-pill-close-delay"
+          settingKey="statusPillCloseDelayMs"
+          description={gt`How long the pill stays open after the pointer leaves. Click the pill to keep it open.`}
+          max={MAX_STATUS_PILL_DELAY_MS}
+          min={MIN_STATUS_PILL_DELAY_MS}
+          step={50}
+          unit=" ms"
         />
         <DeviceSelectRow
           id="chat-width"
