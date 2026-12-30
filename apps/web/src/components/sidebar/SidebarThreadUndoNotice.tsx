@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { msg, useMessages, plural, part } from "gt-react";
-import { RotateCcwIcon } from "lucide-react";
+import { Undo2Icon } from "lucide-react";
 import { useState } from "react";
 
 import {
@@ -85,15 +85,17 @@ export function SidebarThreadUndoNotice() {
         // second line that overflow hides, instead of truncating mid-word. Browse mode
         // reads the button first; the live announcement carries the full sentence.
         className={cn(
-          "flex h-6 min-w-0 flex-1 flex-row-reverse flex-wrap gap-x-1 overflow-hidden text-2xs leading-6 whitespace-nowrap text-sidebar-muted-foreground transition-opacity duration-200 ease-out starting:opacity-0",
+          "flex h-8 min-w-0 flex-1 flex-row-reverse flex-wrap gap-x-1 overflow-hidden text-2xs leading-8 whitespace-nowrap text-sidebar-muted-foreground transition-opacity duration-200 ease-out starting:opacity-0",
           !summary && "opacity-0",
         )}
       >
         <InlineButton className="group/undo min-w-0 shrink" onClick={undoLatestThreadAction}>
-          {/* The icon's negative margin cancels its width, so beside the label it sits in
-              clipped space; once the label is too wide it wraps away and the icon shows. */}
-          <span className="flex h-6 min-w-0 flex-wrap justify-end overflow-hidden">
-            <RotateCcwIcon className="-ml-4 h-6 w-4 text-(--sidebar-icon-color) group-hover/undo:text-sidebar-foreground @max-[1rem]:invisible" />
+          {/* The icon tile's negative margin cancels its width, so beside the label it sits in
+              clipped space; once the label is too wide it wraps away and the tile shows. */}
+          <span className="flex h-8 min-w-0 flex-wrap justify-end overflow-hidden">
+            <span className="-ml-[min(2rem,100cqw)] flex h-8 w-[min(2rem,100cqw)] items-center justify-center rounded-(--control-radius) text-(--sidebar-icon-color) group-hover/undo:bg-sidebar-row-hover group-hover/undo:text-sidebar-foreground group-active/undo:bg-sidebar-row-active @max-[1rem]:invisible">
+              <Undo2Icon className="size-4 shrink-0" />
+            </span>
             <span>{threadUndoLabel(keybindings, m)}</span>
           </span>
         </InlineButton>
