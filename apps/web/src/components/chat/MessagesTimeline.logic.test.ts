@@ -3275,8 +3275,9 @@ it.each([false, true])(
         streaming: false,
       },
     });
-    const present = (intervening: TimelineEntry[] = []) =>
+    const present = (intervening: TimelineEntry[] = [], foldBackgroundUpdates = false) =>
       deriveMessagesTimelineRows({
+        foldBackgroundUpdates,
         timelineEntries: [
           work("launch-tools", "initial", 1),
           ...["wake-a", "wake-b"].map((subagentId) => ({
@@ -3331,6 +3332,19 @@ it.each([false, true])(
       ]).map((row) => row.id);
       expect(separated).toContain("unrelated");
       expect(separated).toContain("summary");
+    }
+
+    const watch = [work("watch", "watch", 28, "monitor"), answer("watch-update", "watch", 29)];
+    const folded = present(watch).map((row) => row.id);
+    // Replaced replies always fold here; the Labs toggle only folds a live turn's update notice too.
+    expect(folded.includes("watch")).toBe(isWorking);
+    expect(present(watch, true).map((row) => row.id)).toEqual(
+      folded.filter((id) => id !== "watch"),
+    );
+    expect(folded.filter((id) => id.startsWith("turn-fold:"))).toEqual(["turn-fold:initial"]);
+    expect(folded).toContain(isWorking ? "watch-update" : "summary");
+    for (const hidden of ["launched", "ack-a", ...(isWorking ? [] : ["watch-update"])]) {
+      expect(folded).not.toContain(hidden);
     }
   },
 );
@@ -3455,7 +3469,10 @@ describe("background command wakes", () => {
   });
 });
 
-it("keeps a long answer visible when a delegated task wakes the thread after it", () => {
+it.each([
+  ["before", 2],
+  ["after", 10],
+])("keeps a long answer visible when a delegated task's row lands %s it", (_, childSecond) => {
   const time = (second: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, second)).toISOString();
   const work = (id: string, run: string, second: number, wake = false): TimelineEntry => ({
     kind: "work",
@@ -3495,17 +3512,18 @@ it("keeps a long answer visible when a delegated task wakes the thread after it"
       streaming: false,
     },
   });
-  const ids = deriveMessagesTimelineRows({
+  const child: TimelineEntry = {
+    kind: "event",
+    id: "child-review",
+    createdAt: time(childSecond),
+    projectedItem: {
+      item: { type: "subagent", runId: "initial", subagentId: "review", status: "completed" },
+    } as never,
+  };
+  const input = {
     timelineEntries: [
       work("delegate", "initial", 1),
-      {
-        kind: "event",
-        id: "child-review",
-        createdAt: time(2),
-        projectedItem: {
-          item: { type: "subagent", runId: "initial", subagentId: "review", status: "completed" },
-        } as never,
-      },
+      ...(childSecond < 5 ? [child] : []),
       answer(
         "summary",
         "initial",
@@ -3513,6 +3531,7 @@ it("keeps a long answer visible when a delegated task wakes the thread after it"
         "### What changes for US tenants\n\n- Calling hours now have a default window.\n- Launches refuse to start without a valid timezone.\n- Sports drops the old regional copy.\n- " +
           "Every campaign keeps its own window. ".repeat(8),
       ),
+      ...(childSecond > 5 ? [child] : []),
       work("review", "wake", 20, true),
       work("check-size", "wake", 21),
       work("read-logs", "wake", 22),
@@ -3528,10 +3547,20 @@ it("keeps a long answer visible when a delegated task wakes the thread after it"
     activeTurnStartedAt: null,
     turnDiffSummaries: [],
     supportsConversationRollback: false,
-  }).map((row) => row.id);
-  expect(ids).toContain("summary");
-  expect(ids).toContain("status");
-  expect(ids).not.toContain("read-logs");
+  } as const;
+  const ids = deriveMessagesTimelineRows(input).map((row) => row.id);
+  expect(ids.filter((id) => id !== "child-review")).toEqual([
+    "turn-fold:initial",
+    "summary",
+    "status",
+  ]);
+  const expanded = deriveMessagesTimelineRows({
+    ...input,
+    expandedRunIds: new Set([RunId.make("initial")]),
+  });
+  expect(expanded.filter((row) => row.id === "review")).toHaveLength(1);
+  expect(expanded.map((row) => row.id)).toContain("work-toggle:check-size");
+  expect(expanded.map((row) => row.id)).not.toContain("delegate");
 });
 
 it("leaves the idle gap before a delegated task wakes the thread out of the worked time", () => {

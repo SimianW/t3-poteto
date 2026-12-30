@@ -1,8 +1,12 @@
 import { T } from "gt-react";
 import { type ReactNode, use } from "react";
 
+import { useOwnerWindow } from "~/lib/ownerWindow";
+
 import { HiddenThreadContext } from "./chat/backgroundThread";
+import { isCodeSearchEscape } from "./files/fileEditorDismissal";
 import { Sheet, SheetHeader, SheetPopup, SheetTitle } from "./ui/sheet";
+import { useCloseMobileSidebarOnOpen } from "./ui/sidebar";
 
 export function RightPanelSheet(props: {
   animationDurationMs: number;
@@ -11,13 +15,15 @@ export function RightPanelSheet(props: {
   onClose: () => void;
 }) {
   const hiddenThread = use(HiddenThreadContext);
+  // A thread pop-out's panel leaves the main window's sidebar alone.
+  const inMainWindow = useOwnerWindow() === window;
+  useCloseMobileSidebarOnOpen(props.open && !hiddenThread && inMainWindow);
   return (
     <Sheet
       open={props.open && !hiddenThread}
       onOpenChange={(open, eventDetails) => {
         if (open) return;
-        // Base UI's dismiss handler fires on held Esc repeats after a nested popup closes.
-        if (eventDetails.reason === "escape-key" && eventDetails.event.repeat) {
+        if (eventDetails.reason === "escape-key" && isCodeSearchEscape(eventDetails.event)) {
           return eventDetails.cancel();
         }
         props.onClose();

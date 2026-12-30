@@ -1,6 +1,13 @@
 import { useGT } from "gt-react";
 import { ChevronDownIcon, InfoIcon } from "lucide-react";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { Button } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
@@ -8,7 +15,13 @@ import { ComposerBanner, type ComposerBannerVariant } from "./ComposerBanner";
 import { cn } from "~/lib/utils";
 import { HELD_COMPOSER_SEND_BANNER_ID } from "./ComposerHeldSendBanner";
 import { DOCK_SURFACE_CLASS, useCloseOnOutsidePress } from "./StatusDockCard";
+import { ESCAPE_LAYER_SELECTOR } from "./composerFocusRedirect";
+import { isEditableFocused } from "~/lib/editableFocus";
 import { observeResize } from "~/lib/observeResize";
+import { isElementOfAnyWindow } from "~/lib/ownerWindow";
+import { isPreviewFocused } from "~/lib/previewFocus";
+import { getTerminalFocusOwner } from "~/lib/terminalFocus";
+import { backgroundVoiceInput, hasPresentedActiveVoiceInput } from "~/speech/voiceInputSession";
 
 /**
  * Where a notice sits in the stack. The machine comes first, then what needs you; the
@@ -31,6 +44,8 @@ export interface ComposerBannerStackItem {
   readonly face?: ReactNode;
   /** A standing fact, which never takes the pill from what the thread is doing. */
   readonly passive?: boolean;
+  /** For a card the user opened: Escape dismisses it before reaching window shortcuts such as Stop. */
+  readonly closesOnEscape?: boolean;
 }
 
 const GROUPS = ["environment", "attention"] as const;
@@ -281,6 +296,27 @@ function noticeRank(item: ComposerBannerStackItem): number {
   return item.passive ? 5 : 4;
 }
 
+// Document bubbling gives the editor first refusal and runs before the window stop shortcut.
+function bannerTakesEscape(banner: HTMLElement, event: KeyboardEvent): boolean {
+  if (event.key !== "Escape" || event.repeat || event.defaultPrevented) return false;
+  if (event.isComposing || event.keyCode === 229) return false;
+  if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return false;
+  // A maximized right panel leaves the chat column mounted but inert.
+  if (banner.closest("[inert]") || banner.getClientRects().length === 0) return false;
+  const doc = banner.ownerDocument;
+  if (doc.querySelector(ESCAPE_LAYER_SELECTOR)) return false;
+  if (getTerminalFocusOwner(doc) !== null || isPreviewFocused(doc)) return false;
+  if (hasPresentedActiveVoiceInput() || backgroundVoiceInput() !== null) return false;
+  const target = event.target;
+  if (!isElementOfAnyWindow(target)) return false;
+  const column = banner.closest("[data-chat-column]");
+  if (!column || column.querySelector("[data-thread-find-bar]")) return false;
+  // Stop's scope: the main chat also answers keys from the sidebar and panel controls.
+  const pane = column.closest("[data-side-chat-pane]");
+  if (target.closest("[data-side-chat-pane]") !== pane) return false;
+  return !isEditableFocused(target) || target.closest('[data-testid="composer-editor"]') !== null;
+}
+
 /**
  * The composer's notices inside the status pill, in the order refurnish settles them. One holds
  * the pill at a time; the others, and what the thread is doing, wait in the panel it opens. The
@@ -295,6 +331,32 @@ export function DockNotices({ items }: { readonly items: ReadonlyArray<ComposerB
   // One that lists something was asked for, such as the usage limits, so it starts open.
   const open = toggled?.id === id ? toggled.open : Boolean(face?.children);
   useCloseOnOutsidePress(ref, open, () => setToggled({ id, open: false }));
+  // Only a notice in view takes Escape; one waiting behind the pill does not.
+  const escapable = (open ? [face, ...others] : [face]).find(
+    (item) => item?.closesOnEscape === true && item.onDismiss !== undefined,
+  );
+  const closesOnEscape = escapable !== undefined;
+  const dismissOnEscape = useEffectEvent((event: KeyboardEvent) => {
+    const root = ref.current;
+    if (!root || !escapable?.onDismiss || !bannerTakesEscape(root, event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (root.contains(root.ownerDocument.activeElement)) {
+      root
+        .closest("[data-chat-column]")
+        ?.querySelector<HTMLElement>('[data-testid="composer-editor"]')
+        ?.focus();
+    }
+    escapable.onDismiss();
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- listens for Escape on the notice's own document, which may be a pop-out window
+  useEffect(() => {
+    const doc = ref.current?.ownerDocument;
+    if (!closesOnEscape || !doc) return;
+    const onKeyDown = (event: KeyboardEvent) => dismissOnEscape(event);
+    doc.addEventListener("keydown", onKeyDown);
+    return () => doc.removeEventListener("keydown", onKeyDown);
+  }, [closesOnEscape]);
   if (!face) return null;
   return (
     <div

@@ -152,7 +152,7 @@ import {
 import { SettingsEmpty } from "./SettingsEmpty";
 import { SettingsStatusDot } from "./SettingsStatusDot";
 import { ChoiceTileButton } from "./ChoiceTile";
-import { useSearchableSetting } from "./settingsSearch";
+import { useSearchableSetting, useSettingsSubsection } from "./settingsSearch";
 import { useOptionalSettingsScope, useSettingsScope } from "./SettingsScopeContext";
 import { separateModelSeed, useScopedModelDisabledReason } from "./useScopedModelAvailability";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
@@ -684,6 +684,7 @@ function CleanupModelRow() {
                   instanceEntries={instanceEntries}
                   modelOptionsByInstance={modelOptionsByInstance}
                   triggerClassName={SETTINGS_PICKER_TRIGGER_CLASSNAME}
+                  settingLabel={gt`Cleanup model`}
                   getModelDisabledReason={modelDisabledReason}
                   onInstanceModelChange={(instanceId, model) =>
                     setModel(pickModelSelection(selection, instanceId, model))
@@ -1497,6 +1498,7 @@ function DictationShortcutKeys() {
 }
 
 export function VoiceSettingsPanel() {
+  const subsection = useSettingsSubsection();
   const [rawAudio, setRawAudio] = useRawAudioChoice();
   const messages = useMessages();
   const setting = useSearchableSetting();
@@ -1665,12 +1667,13 @@ export function VoiceSettingsPanel() {
           : !modelsOpen || !model || model.state === "missing-model"
             ? "speech-models"
             : undefined,
+        "speech-cleanup-instructions": cleanupEnabled ? undefined : "speech-post-processing",
         "speech-post-processing-model":
           cleanupEnabled && settingsScope ? undefined : "speech-post-processing",
         "speech-correction-word": cleanupEnabled ? undefined : "speech-post-processing",
       }}
     >
-      <SettingsSection id="voice-transcription" title={gt`Dictation`}>
+      <SettingsSection {...subsection("voice-transcription")}>
         <SettingsRow
           {...setting("voice-transcription-destination")}
           devicePreference
@@ -2006,8 +2009,7 @@ export function VoiceSettingsPanel() {
       </SettingsSection>
 
       <SettingsSection
-        id="voice-input"
-        title={gt`Microphone`}
+        {...subsection("voice-input")}
         titleAction={<ThisDeviceTag />}
         headerAction={
           <SharedTooltipTrigger
@@ -2042,7 +2044,7 @@ export function VoiceSettingsPanel() {
         />
       </SettingsSection>
 
-      <SettingsSection id="voice-dictionary" title={gt`Dictionary`}>
+      <SettingsSection {...subsection("voice-dictionary")}>
         <SettingsRow
           {...setting("speech-dictionary")}
           title={gt`Your dictionary`}
@@ -2062,7 +2064,7 @@ export function VoiceSettingsPanel() {
         {isScoped ? <ProjectDictionaryRow /> : null}
       </SettingsSection>
 
-      <SettingsSection id="voice-cleanup" title={gt`Cleanup`}>
+      <SettingsSection {...subsection("voice-cleanup")}>
         <SettingsRow
           {...setting("speech-post-processing")}
           title={gt`Clean up transcripts`}
@@ -2079,6 +2081,8 @@ export function VoiceSettingsPanel() {
         {cleanupEnabled ? (
           <>
             <SettingsRow
+              // The rows above settle once the model list loads, so the search scroll waits for it.
+              id={catalog.loading ? undefined : setting("speech-cleanup-instructions").id}
               title={gt`Instructions`}
               devicePreference
               description={
@@ -2143,7 +2147,7 @@ export function VoiceSettingsPanel() {
             </SettingsRow>
             {isScoped ? <CleanupModelRow /> : null}
             <SettingsRow
-              {...setting("speech-correction-word")}
+              id={catalog.loading ? undefined : setting("speech-correction-word").id}
               title={gt`Correction cue`}
               devicePreference
               description={gt`The phrase you say to fix a mistake, like “scratch that”.`}
@@ -2218,8 +2222,7 @@ export function VoiceSettingsPanel() {
       ) : null}
 
       <SettingsSection
-        id="voice-advanced"
-        title={gt`Advanced`}
+        {...subsection("voice-advanced")}
         collapsible
         summary={
           advancedChanged.length > 0

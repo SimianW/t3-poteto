@@ -14,6 +14,7 @@ import {
   createKeybindingShortcutMatcher,
   ctrlShiftPunctuationKey,
   duplicateSymbolLetterKey,
+  normalizeEventKey,
   parseKeybindingShortcut,
   parseKeybindingWhenExpression,
   US_SHIFTED_TO_UNSHIFTED_KEYS,
@@ -590,7 +591,9 @@ export function filterKeybindingRows(
 ): ReadonlyArray<KeybindingRow> {
   const textQuery = foldSearchText(query.trim());
   if (textQuery.length === 0) return rows;
-  if (textQuery === "+") return rows.filter((row) => row.binding?.shortcut.key === "+");
+  if (textQuery === "+") {
+    return rows.filter((row) => !row.isUnassigned && row.binding?.shortcut.key === "+");
+  }
   const matches = (text: string) => foldSearchText(text).includes(textQuery);
   const matchesUnassigned = matches(
     resolve(msg({ context: "keyboard shortcut with no key assigned" })`Unassigned`),
@@ -606,14 +609,16 @@ export function filterKeybindingRows(
   return rows.filter((row) => {
     return (
       matches(commandSearchText(row.command, resolve)) ||
-      matches(row.key) ||
-      ((row.isUnassigned || row.binding === null) && matchesUnassigned) ||
-      (row.binding !== null &&
-        (matches(formatShortcutLabel(row.binding.shortcut, platform)) ||
-          shortcutMatchesQuery(row.binding.shortcut, shortcutTokens, platform))) ||
-      matches(row.when) ||
-      (row.binding !== null && matches(whenInWords(row.binding.whenAst, resolve, platform))) ||
-      (!row.isUnassigned && !row.when && matchesAlways) ||
+      // An unassigned row hides its old shortcut and condition, so neither may match.
+      (row.isUnassigned
+        ? matchesUnassigned
+        : matches(row.key) ||
+          matches(row.when) ||
+          (!row.when && matchesAlways) ||
+          (row.binding !== null &&
+            (matches(formatShortcutLabel(row.binding.shortcut, platform)) ||
+              shortcutMatchesQuery(row.binding.shortcut, shortcutTokens, platform) ||
+              matches(whenInWords(row.binding.whenAst, resolve, platform))))) ||
       matches(row.source) ||
       (row.source !== "Default" && matches(resolve(KEYBINDING_SOURCE_LABELS[row.source])))
     );
@@ -806,7 +811,7 @@ function recordedLayoutShortcutKey(
   const letterKey = duplicateSymbolLetterKey(event, getKeyboardLayoutMap());
   if (letterKey) return letterKey;
   const physicalKey = shortcutKeyFromEvent(event, platform);
-  const layoutKey = ctrlShiftPunctuationKey(event) ?? event.key.toLowerCase();
+  const layoutKey = ctrlShiftPunctuationKey(event) ?? normalizeEventKey(event.key);
   if (layoutKey.length !== 1 || (event.altKey && isMacPlatform(platform))) return physicalKey;
   // A non-Latin letter (Cyrillic, Greek, ...) stops matching once the user switches to a Latin layout.
   if (/^\p{L}$/u.test(layoutKey) && !/\p{Script=Latin}/u.test(layoutKey)) {

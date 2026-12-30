@@ -1,3 +1,4 @@
+import { scopedSettingsAreMixed } from "@t3tools/client-runtime/scoped-settings";
 import { SettingsGroup } from "./SettingsGroup";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { SettingsDetailOpenContext } from "./SettingsDetail";
@@ -44,7 +45,6 @@ import {
   overrideChangesField,
   type ProjectOverrideEntry,
   type ScopedSettingsTarget,
-  scopedSettingsAreMixed,
   scopedSettingsSource,
   type SettingField,
 } from "./scopedSettings";
@@ -351,7 +351,9 @@ export function SettingsSection({
             ) : null}
           </div>
           {description ? (
-            <p className="max-w-2xl text-pretty text-xs text-muted-foreground">{description}</p>
+            <p className="max-w-2xl text-pretty text-xs text-muted-foreground empty:hidden">
+              {description}
+            </p>
           ) : null}
         </div>
       )}

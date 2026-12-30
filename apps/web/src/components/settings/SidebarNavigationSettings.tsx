@@ -2,7 +2,7 @@ import {
   NAVIGATION_ENTRY_LABELS,
   OPTIONAL_NAVIGATION_ENTRIES,
 } from "@t3tools/client-runtime/navigation-entries";
-import { T, useGT, useMessages, Var } from "gt-react";
+import { useGT, useLocale, useMessages } from "gt-react";
 import { ChartNoAxesColumnIcon } from "lucide-react";
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
 import { IssueGlyph } from "../issue/issuePresentation";
@@ -21,11 +21,16 @@ const NAVIGATION_ENTRY_ICONS = {
 export function SidebarNavigationSettings() {
   const gt = useGT();
   const m = useMessages();
+  const locale = useLocale();
   const setting = useSearchableSetting();
   const [hidden, setHidden] = useHiddenNavigationEntries();
-  const visibleCount = OPTIONAL_NAVIGATION_ENTRIES.filter(
-    (entry) => !hidden.includes(entry),
-  ).length;
+  const visible = OPTIONAL_NAVIGATION_ENTRIES.filter((entry) => !hidden.includes(entry));
+  const summary =
+    visible.length > 0
+      ? new Intl.ListFormat(locale, { type: "conjunction", style: "narrow" }).format(
+          visible.map((entry) => m(NAVIGATION_ENTRY_LABELS[entry])),
+        )
+      : gt`None`;
   return (
     <SettingsRow
       {...setting("navigation-entries")}
@@ -45,14 +50,12 @@ export function SidebarNavigationSettings() {
             render={
               <SelectButton
                 size="sm"
-                className="w-full @min-[32rem]/settings-row:w-52"
-                aria-label={gt`Navigation entries: ${{ enabled: visibleCount }} of ${{ total: OPTIONAL_NAVIGATION_ENTRIES.length }} on`}
+                className="w-full @min-[32rem]/settings-row:w-auto @min-[32rem]/settings-row:max-w-80"
+                aria-label={gt`Navigation entries: ${{ views: summary }}`}
               />
             }
           >
-            <T>
-              <Var>{visibleCount}</Var> of <Var>{OPTIONAL_NAVIGATION_ENTRIES.length}</Var> on
-            </T>
+            <span className="truncate">{summary}</span>
           </MenuTrigger>
           <MenuPopup align="end">
             {OPTIONAL_NAVIGATION_ENTRIES.map((entry) => {

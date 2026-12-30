@@ -426,6 +426,7 @@ export function ThisEnvironmentItem({
   const gt = useGT();
   const m = useMessages();
   const connected = environment.connection.phase === "connected";
+  const serverVersion = environment.serverConfig?.environment.serverVersion;
   return (
     <SettingsItem
       icon={
@@ -440,7 +441,9 @@ export function ThisEnvironmentItem({
       detail={[
         savedBackendStatus(environment, m).text,
         gt`This machine`,
-        environment.serverConfig?.environment.serverVersion,
+        serverVersion === undefined || connected
+          ? serverVersion
+          : gt`Last known host version ${{ version: serverVersion }}`,
       ]
         .filter(Boolean)
         .join(", ")}
@@ -627,9 +630,11 @@ export function SavedEnvironmentDetail({
           <SettingsRow
             title={gt`Version`}
             description={
-              versionMismatch
-                ? gt`${{ serverVersion: versionMismatch.serverVersion }} is installed. This app is ${{ clientVersion: versionMismatch.clientVersion }}.`
-                : (version ?? undefined)
+              !state.isConnected && state.serverVersion !== null
+                ? gt`Last known host version ${{ version: state.serverVersion }}`
+                : versionMismatch
+                  ? gt`${{ serverVersion: versionMismatch.serverVersion }} is installed. This app is ${{ clientVersion: versionMismatch.clientVersion }}.`
+                  : (version ?? undefined)
             }
             status={
               updateState.status === "idle" ? null : <ServerUpdateProgress state={updateState} />

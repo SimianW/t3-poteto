@@ -368,6 +368,17 @@ function lockForReadOnly(
 
 type ThreadMenuItems = ReadonlyArray<ContextMenuItem<ThreadActionMenuId>>;
 
+function newThreadOnBranchItem(branch: string | null, resolve: MessageResolver): ThreadMenuItems {
+  if (!branch) return [];
+  return [
+    {
+      id: "new-thread-on-branch",
+      label: resolve(msg`New thread on ${{ branch }}`),
+      icon: "message-square-plus",
+    },
+  ];
+}
+
 /** Status actions, first in both thread menus. */
 function statusItems(state: SidebarThreadMenuState, resolve: MessageResolver): ThreadMenuItems {
   return [
@@ -556,8 +567,8 @@ function finishThreadMenu(
 
 /**
  * The sidebar row menu, in four groups (status, edit and organize, transfer and copy, remove).
- * Header-only actions such as New thread on branch and Auto-settle stay in the thread header and
- * command palette, and project settings and filters stay in the project controls.
+ * Header-only actions such as Auto-settle stay in the thread header and command palette, and
+ * project settings and filters stay in the project controls.
  */
 export function buildSidebarThreadMenuItems(
   state: SidebarThreadMenuState,
@@ -594,6 +605,7 @@ export function buildSidebarThreadMenuItems(
           handOffItems(state, resolve),
         ),
         ...copyItems(state, resolve),
+        ...newThreadOnBranchItem(state.branch, resolve),
       ],
       removeItems(state, resolve),
     ],
@@ -646,15 +658,7 @@ export function buildThreadActionMenuItems(
           ? [{ id: "find" as const, label: resolve(msg("Find in thread")), icon: "text-search" }]
           : []),
         ...(state.isPoppedOut ? [] : popout),
-        ...(state.branch
-          ? [
-              {
-                id: "new-thread-on-branch" as const,
-                label: resolve(msg`New thread on ${{ branch: state.branch }}`),
-                icon: "message-square-plus",
-              },
-            ]
-          : []),
+        ...newThreadOnBranchItem(state.branch, resolve),
         { id: "project-settings", label: resolve(msg("Project settings")), icon: "settings" },
       ],
       removeItems(state, resolve),

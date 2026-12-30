@@ -27,7 +27,7 @@ import {
   SettingsRow,
   SettingsSection,
 } from "./settingsLayout";
-import { useSearchableSetting } from "./settingsSearch";
+import { useSearchableSetting, useSettingsSubsection } from "./settingsSearch";
 import { useNotificationMode } from "./useNotificationMode";
 import {
   useScopedSettings,
@@ -36,12 +36,13 @@ import {
 } from "./useScopedSettings";
 
 export function LabsSettingsPanel() {
-  const gt = useGT();
+  const subsection = useSettingsSubsection();
   return (
     <SettingsPageContainer banner={<LabsNotice />}>
-      <SettingsSection id="beta" title={gt`Beta`} hideTitle>
+      <SettingsSection {...subsection("beta")} hideTitle>
         <BroadcastModeRow />
         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
+        <FoldBackgroundUpdatesRow />
         <WorkflowsRow />
         <WorkflowSkippedRunsRow />
         <BackgroundCompactionRow />
@@ -134,6 +135,17 @@ function ThreadPopoutWindowsRow() {
       id="thread-popout-windows"
       settingKey="threadPopoutWindowsEnabled"
       description={gt`Open a thread in its own window, from its title or right-click menu.`}
+    />
+  );
+}
+
+function FoldBackgroundUpdatesRow() {
+  const gt = useGT();
+  return (
+    <DeviceSwitchRow
+      id="fold-background-updates"
+      settingKey="foldBackgroundUpdates"
+      description={gt`Fold short subagent and pull request updates once a newer reply replaces them. Expand the work duration to see them again.`}
     />
   );
 }

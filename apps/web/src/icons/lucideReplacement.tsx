@@ -19,7 +19,7 @@ const renderNodes = (nodes: IconNodes): ReactNode =>
   nodes.map(([tag, attributes, children], index) =>
     createElement(
       tag,
-      // The nodes never change, so their position identifies them.
+      // oxlint-disable-next-line react/no-array-index-key -- the nodes never change, so their position identifies them
       { ...attributes, key: index },
       children ? renderNodes(children) : undefined,
     ),

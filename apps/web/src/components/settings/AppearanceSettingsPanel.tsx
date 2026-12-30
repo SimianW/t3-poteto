@@ -32,7 +32,7 @@ import {
   SettingsRow,
   SettingsSection,
 } from "./settingsLayout";
-import { useSearchableSetting } from "./settingsSearch";
+import { useSearchableSetting, useSettingsSubsection } from "./settingsSearch";
 import { PanelAnimationsPreview } from "./PanelAnimationsPreview";
 import { SettingSlider } from "./SettingSlider";
 import {
@@ -80,6 +80,7 @@ function environmentIdentificationOptions(
 }
 
 export function AppearanceSettingsPanel() {
+  const subsection = useSettingsSubsection();
   const searchableSetting = useSearchableSetting();
   const {
     appearanceMode,
@@ -144,12 +145,7 @@ export function AppearanceSettingsPanel() {
         </Button>
       }
     >
-      <SettingsSection
-        id="appearance"
-        title={searchableSetting("color-scheme").title}
-        variant="plain"
-        hideTitle
-      >
+      <SettingsSection {...subsection("appearance")} variant="plain" hideTitle>
         <ColorSchemePicker
           mode={appearanceMode}
           onModeChange={setAppearanceMode}
@@ -175,7 +171,7 @@ export function AppearanceSettingsPanel() {
 
       <TypographySection separate={separateFonts.enabled} />
 
-      <SettingsSection id="appearance-interface" title={gt`Interface`}>
+      <SettingsSection {...subsection("appearance-interface")}>
         <SettingsRow
           {...searchableSetting("setting-appearance-contrast")}
           description={gt`How strongly colors and borders stand out.`}
@@ -257,8 +253,7 @@ export function AppearanceSettingsPanel() {
       </SettingsSection>
 
       <SettingsSection
-        id="appearance-advanced"
-        title={gt`Advanced`}
+        {...subsection("appearance-advanced")}
         collapsible
         summary={
           advancedChanged.length > 0
